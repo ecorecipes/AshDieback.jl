@@ -17,6 +17,7 @@ module AshDieback
 using AbstractMCMC: AbstractMCMC
 using CommonSolve: CommonSolve, solve
 using Distributions: Distributions, Gamma, MvNormal, logpdf
+using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction, NoIntervention
 using LinearAlgebra: I, PosDefException, Symmetric, mul!
 using LinearSolve: CHOLMODFactorization, LinearProblem, init, solve!
 using LogDensityProblems: LogDensityProblems
@@ -77,5 +78,7 @@ include("plotting.jl")
 
 include("turing.jl")
 export turing_model
+
+include("interfaces.jl")
 
 end

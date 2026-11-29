@@ -16,6 +16,7 @@ const DATA = load_peoc_data()
     include("test_host.jl")
     include("test_gb.jl")
     include("test_extensions.jl")
+    include("test_interfaces.jl")
     include("test_errors.jl")
     include("test_docstrings.jl")
 end

@@ -131,7 +131,7 @@ year's changes to the host and before its rachis is counted, in the order given.
 which is how targeting by region or host density is expressed. The area each one acts on per year
 is in `HostSolution.applied`.
 """
-abstract type AbstractIntervention end
+abstract type AbstractIntervention <: AbstractEcologicalAction end
 
 const CellMask = Union{Nothing,BitMatrix}
 to_mask(cells::Nothing) = nothing
