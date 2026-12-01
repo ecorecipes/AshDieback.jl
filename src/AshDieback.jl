@@ -46,7 +46,8 @@ export AbstractDiffusionAlgorithm, SparseCrankNicolson, DenseCrankNicolson,
        neumann_laplacian
 
 include("problem.jl")
-export ModelSettings, saturate, persistence, AshDiebackProblem, AshDiebackSolution, BinomialTerms,
+export ModelSettings, saturate, persistence, AshDiebackProblem, AshDiebackSolution,
+       BinomialTerms,
        simulated_years, survey_years, initial_fungi, symptom_probability, solve, remake
 
 include("likelihood.jl")
@@ -67,7 +68,8 @@ export RMSETable, rmse, LikelihoodGrid, likelihood_grid, peoc_grid_axes, profile
        best_parameters
 
 include("host.jl")
-export HostClass, HostDynamics, HostProblem, HostSolution, constant_host, host_years, live_host,
+export HostClass, HostDynamics, HostProblem, HostSolution, constant_host, host_years,
+       live_host,
        symptom_share, AbstractIntervention, Vaccinate, PlantStock, Fell, ReduceLitter,
        vaccinated_class
 
@@ -78,6 +80,10 @@ include("plotting.jl")
 
 include("turing.jl")
 export turing_model
+
+include("decision.jl")
+export AshManagementAction, ManagedHostProblem, target_cells,
+       ash_sample_belief, ash_utility, ash_decision_problem, ash_survey_study
 
 include("interfaces.jl")
 

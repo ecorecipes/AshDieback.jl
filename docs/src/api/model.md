@@ -52,6 +52,24 @@ Fell
 ReduceLitter
 ```
 
+## Decision analysis
+
+`AshDieback.jl` implements the `EcologicalInterfaces.jl` adapter verbs (`with_parameters`,
+`apply_action`, `simulate`, `outcome`, `parameter_draws`, `draw_weights`) and provides an
+optional weak-dependency extension for `DecisionAnalysis.jl` (MIT). Because `AshDieback.jl`
+(CeCILL v2.1) consumes the MIT-licensed interface and decision packages without either MIT
+package referencing `AshDieback.jl`, the CeCILL v2.1 / MIT licence boundary is preserved.
+
+```@docs
+AshManagementAction
+ManagedHostProblem
+target_cells
+ash_sample_belief
+ash_utility
+ash_decision_problem
+ash_survey_study
+```
+
 ## Diffusion
 
 ```@docs

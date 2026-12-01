@@ -20,19 +20,24 @@ SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 StatsAPI = "82ae8749-77ed-4fe6-ae5f-f523153014b0"
 
 [sources]
+DecisionAnalysis = {url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
 EcologicalInterfaces = {url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
 
 [weakdeps]
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 MCMCChains = "c7f686f2-ff18-58e9-bc7b-31028e88f75d"
 Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
 
 [extensions]
+AshDiebackDecisionAnalysisExt = "DecisionAnalysis"
 AshDiebackMCMCChainsExt = "MCMCChains"
 AshDiebackTuringExt = "Turing"
 
 [compat]
 AbstractMCMC = "5.17"
+Aqua = "0.8"
 CommonSolve = "0.2.14"
+DecisionAnalysis = "0.1"
 Distributions = "0.25.133"
 EcologicalInterfaces = "0.1"
 LinearAlgebra = "1"
@@ -54,6 +59,8 @@ julia = "1.13"
 
 [extras]
 AbstractMCMC = "80f14c24-f653-4e6a-9b94-39d6b0f70001"
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
@@ -67,5 +74,6 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
 
 [targets]
-test = ["AbstractMCMC", "Distributions", "EcologicalInterfaces", "LinearAlgebra", "LogDensityProblems",
-        "MCMCChains", "Random", "SparseArrays", "Statistics", "TOML", "Test", "Turing"]
+test = ["AbstractMCMC", "Aqua", "DecisionAnalysis", "Distributions", "EcologicalInterfaces",
+        "LinearAlgebra", "LogDensityProblems", "MCMCChains", "Random", "SparseArrays",
+        "Statistics", "TOML", "Test", "Turing"]
