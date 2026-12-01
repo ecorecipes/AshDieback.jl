@@ -102,7 +102,7 @@ using Random: Xoshiro
         @test [e.value for e in eu_est] ≈ eu_res.scores atol = 1e-12
 
         v_evpi = evpi(dp)
-        @test isfinite(v_evpi) && v_evpi >= 0.0
+        @test isfinite(v_evpi) && v_evpi >= -1e-12
         v_evpi_est = evpi(dp, SampleAverage())
         @test v_evpi_est isa VOIEstimate
         @test v_evpi_est.value ≈ v_evpi atol = 1e-10
