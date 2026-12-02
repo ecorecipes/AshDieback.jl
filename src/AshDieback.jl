@@ -43,19 +43,19 @@ export AshDiebackParameters, parameter_names, temperature_effect
 
 include("diffusion.jl")
 export AbstractDiffusionAlgorithm, SparseCrankNicolson, DenseCrankNicolson,
-       neumann_laplacian
+    neumann_laplacian
 
 include("problem.jl")
 export ModelSettings, saturate, persistence, AshDiebackProblem, AshDiebackSolution,
-       BinomialTerms,
-       simulated_years, survey_years, initial_fungi, symptom_probability, solve, remake
+    BinomialTerms,
+    simulated_years, survey_years, initial_fungi, symptom_probability, solve, remake
 
 include("likelihood.jl")
 export loglikelihood, peoc_loglikelihood
 
 include("posterior.jl")
 export AshDiebackPosterior, peoc_prior_ranges, reduced_model_prior_ranges,
-       free_parameters, full_parameters, logprior, posterior_problem, parameter_bounds
+    free_parameters, full_parameters, logprior, posterior_problem, parameter_bounds
 
 include("mcmc.jl")
 export ComponentwiseGammaMH, GammaMHTransition, GammaMHState, peoc_mh_shapes
@@ -65,13 +65,13 @@ export AMISResult, amis, amis_draws, effective_sample_size, best_sample, weighte
 
 include("validation.jl")
 export RMSETable, rmse, LikelihoodGrid, likelihood_grid, peoc_grid_axes, profile_likelihood,
-       best_parameters
+    best_parameters
 
 include("host.jl")
 export HostClass, HostDynamics, HostProblem, HostSolution, constant_host, host_years,
-       live_host,
-       symptom_share, AbstractIntervention, Vaccinate, PlantStock, Fell, ReduceLitter,
-       vaccinated_class
+    live_host,
+    symptom_share, AbstractIntervention, Vaccinate, PlantStock, Fell, ReduceLitter,
+    vaccinated_class
 
 include("gb.jl")
 export GBInputs, load_gb_inputs, load_gb_future, gb_problem
@@ -83,7 +83,7 @@ export turing_model
 
 include("decision.jl")
 export AshManagementAction, ManagedHostProblem, target_cells,
-       ash_sample_belief, ash_utility, ash_decision_problem, ash_survey_study
+    ash_sample_belief, ash_utility, ash_decision_problem, ash_survey_study
 
 include("interfaces.jl")
 

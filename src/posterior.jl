@@ -6,16 +6,18 @@ The uniform prior ranges `[lower upper]` of the ten parameters shipped with PEOC
 [`AshDiebackParameters`](@ref). A row with `lower == upper` fixes that parameter
 (`r_symp = 1000`).
 """
-peoc_prior_ranges() = [1000.0 1000.0
-                       0.0 5000.0
-                       0.0 800.0
-                       0.0 5000.0
-                       0.0 200.0
-                       0.0 500.0
-                       0.0 600.0
-                       0.0 1.0
-                       0.0 200.0
-                       0.0 10.0]
+peoc_prior_ranges() = [
+    1000.0 1000.0
+    0.0 5000.0
+    0.0 800.0
+    0.0 5000.0
+    0.0 200.0
+    0.0 500.0
+    0.0 600.0
+    0.0 1.0
+    0.0 200.0
+    0.0 10.0
+]
 
 """
     reduced_model_prior_ranges()
@@ -53,17 +55,19 @@ to turn a point of the posterior back into an [`AshDiebackParameters`](@ref) and
 is `-Inf` outside the prior and where the likelihood is zero, and is evaluated with the
 diffusion algorithm `alg`.
 """
-struct AshDiebackPosterior{P<:AshDiebackProblem,A<:AbstractDiffusionAlgorithm}
+struct AshDiebackPosterior{P <: AshDiebackProblem, A <: AbstractDiffusionAlgorithm}
     problem::P
     ranges::Matrix{Float64}
     free::Vector{Int}
     alg::A
-    cap_exponent::Union{Nothing,Tuple{Float64,Float64}}
+    cap_exponent::Union{Nothing, Tuple{Float64, Float64}}
 end
 
-function AshDiebackPosterior(prob::AshDiebackProblem, ranges::AbstractMatrix = peoc_prior_ranges();
-                             alg::AbstractDiffusionAlgorithm = SparseCrankNicolson(),
-                             cap_exponent = nothing)
+function AshDiebackPosterior(
+        prob::AshDiebackProblem, ranges::AbstractMatrix = peoc_prior_ranges();
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson(),
+        cap_exponent = nothing
+    )
     size(ranges) == (10, 2) ||
         throw(ArgumentError("ranges must be a 10 × 2 matrix, not $(size(ranges))"))
     all(ranges[:, 1] .<= ranges[:, 2]) ||

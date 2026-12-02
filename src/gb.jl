@@ -14,7 +14,7 @@ The 10 km squares of Great Britain with land, from [`load_gb_inputs`](@ref).
 - `t28_years`, `t28`: days over 28 °C in July and August from HadUK-Grid, squares × years.
 """
 struct GBInputs
-    squares::Vector{Tuple{Int,Int}}
+    squares::Vector{Tuple{Int, Int}}
     ash_ha::Vector{Float64}
     seeded::Vector{Bool}
     t28_years::UnitRange{Int}
@@ -74,11 +74,19 @@ function load_gb_future(inputs::GBInputs; dir::AbstractString = joinpath(datadir
     raw .= ltoh.(raw)
     has = [raw[(i - 1) * ny + 1] >= 0 for i in 1:nsq]
     known = findall(has)
-    nearest = [has[i] ? i :
-               known[argmin([(inputs.squares[k][1] - inputs.squares[i][1])^2 +
-                             (inputs.squares[k][2] - inputs.squares[i][2])^2 for k in known])]
-               for i in 1:nsq]
-    out = Dict{Tuple{String,String},Matrix{Float64}}()
+    nearest = [
+        has[i] ? i :
+            known[
+                argmin(
+                    [
+                        (inputs.squares[k][1] - inputs.squares[i][1])^2 +
+                        (inputs.squares[k][2] - inputs.squares[i][2])^2 for k in known
+                    ]
+                ),
+            ]
+            for i in 1:nsq
+    ]
+    out = Dict{Tuple{String, String}, Matrix{Float64}}()
     n = 0
     for scenario in ("rcp45", "rcp85"), member in ("01", "04", "06", "15")
         block = view(raw, (n * nsq * ny + 1):((n + 1) * nsq * ny))
@@ -105,15 +113,19 @@ The model on Great Britain, with no survey: an [`AshDiebackProblem`](@ref) to pa
   with `temperature` (a matrix from [`load_gb_future`](@ref)) that matrix to 2080, then whole years
   resampled from its 2071–2080. Years past 2080 are for the code's horizon, not results.
 """
-function gb_problem(inputs::GBInputs; B::Real = 25.0,
-                    theta = [1000.0, 0.0, 23.26, 0.0, 18.51, 92.0, 21.50001, 1.0, 0.05, 0.056],
-                    temperature = nothing, last_year::Integer = 2100, final_year::Integer = last_year,
-                    initialization_year::Integer = 2014, border::Integer = 10, seed::Integer = 1,
-                    delta_t::Real = 1.0)
+function gb_problem(
+        inputs::GBInputs; B::Real = 25.0,
+        theta = [1000.0, 0.0, 23.26, 0.0, 18.51, 92.0, 21.50001, 1.0, 0.05, 0.056],
+        temperature = nothing, last_year::Integer = 2100, final_year::Integer = last_year,
+        initialization_year::Integer = 2014, border::Integer = 10, seed::Integer = 1,
+        delta_t::Real = 1.0
+    )
     es, ns = first.(inputs.squares), last.(inputs.squares)
     e0, n0 = minimum(es), minimum(ns)
-    grid = QuadratGrid(; quadrat_length = 10.0, nx_mainland = (maximum(es) - e0) ÷ 10 + 1,
-                       ny_mainland = (maximum(ns) - n0) ÷ 10 + 1, border = (border, border, border, border))
+    grid = QuadratGrid(;
+        quadrat_length = 10.0, nx_mainland = (maximum(es) - e0) ÷ 10 + 1,
+        ny_mainland = (maximum(ns) - n0) ÷ 10 + 1, border = (border, border, border, border)
+    )
     nx, ny = size(grid)
     cell(e, n) = ((e - e0) ÷ 10 + border + 1, (n - n0) ÷ 10 + border + 1)
     y0 = first(inputs.t28_years)

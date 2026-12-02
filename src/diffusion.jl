@@ -56,14 +56,14 @@ diffusion_constant(D, s) = D * s.delta_t / (2 * (s.h^2))
 function check_diffusion_constant(c, D)
     if 4c > 1
         @warn "D = $D gives c = DΔt/(2h²) = $(round(c; sigdigits = 3)) > 1/4: values far " *
-              "from the epidemic front may lose their relative accuracy" maxlog = 1
+            "from the epidemic front may lose their relative accuracy" maxlog = 1
     end
     return nothing
 end
 
 # One diffusion operator, built once per likelihood (it depends only on D) and applied to
 # every year's spore production.
-struct SparseDiffusionOperator{C,B}
+struct SparseDiffusionOperator{C, B}
     cache::C
     B::B
 end

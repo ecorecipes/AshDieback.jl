@@ -20,13 +20,15 @@ Xc = X .- m
 Σ = (Xc .* w') * Xc'
 sds = sqrt.([Σ[i, i] for i in axes(Σ, 1)])
 xbest, λbest = best_sample(res)
-summary = Dict("iterations" => length(res.samples), "draws" => size(X, 2),
-               "ess" => effective_sample_size(res), "largest_weight_times_average" => maximum(w) * length(w),
-               "parameters" => names, "mean" => m, "sd" => sds,
-               "q025" => [weighted_quantile(X[j, :], w, 0.025) for j in axes(X, 1)],
-               "q975" => [weighted_quantile(X[j, :], w, 0.975) for j in axes(X, 1)],
-               "correlation" => [[Σ[i, j] / (sds[i] * sds[j]) for j in axes(Σ, 2)] for i in axes(Σ, 1)],
-               "best" => xbest)
+summary = Dict(
+    "iterations" => length(res.samples), "draws" => size(X, 2),
+    "ess" => effective_sample_size(res), "largest_weight_times_average" => maximum(w) * length(w),
+    "parameters" => names, "mean" => m, "sd" => sds,
+    "q025" => [weighted_quantile(X[j, :], w, 0.025) for j in axes(X, 1)],
+    "q975" => [weighted_quantile(X[j, :], w, 0.975) for j in axes(X, 1)],
+    "correlation" => [[Σ[i, j] / (sds[i] * sds[j]) for j in axes(Σ, 2)] for i in axes(Σ, 1)],
+    "best" => xbest
+)
 open(io -> TOML.print(io, summary), joinpath(out, "amis_reference.toml"), "w")
 
 rng = Xoshiro(1)

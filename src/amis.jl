@@ -11,8 +11,10 @@ struct DegenerateProposalError <: AshDiebackError
 end
 
 function Base.showerror(io::IO, e::DegenerateProposalError)
-    return print(io, "DegenerateProposalError at AMIS iteration ", e.iteration, ": ",
-                 e.message)
+    return print(
+        io, "DegenerateProposalError at AMIS iteration ", e.iteration, ": ",
+        e.message
+    )
 end
 
 """
@@ -58,22 +60,30 @@ With `previous`, it continues that run for `iterations` more iterations, which g
 `rng` state matches a single longer run. `callback(result, k)` is called after iteration `k`,
 for example to save a checkpoint; `result` is updated in place, so copy what must be kept.
 """
-function amis(rng::AbstractRNG, target, mean::AbstractVector, covariance::AbstractMatrix;
-              kwargs...)
+function amis(
+        rng::AbstractRNG, target, mean::AbstractVector, covariance::AbstractMatrix;
+        kwargs...
+    )
     d = LogDensityProblems.dimension(target)
     length(mean) == d && size(covariance) == (d, d) ||
         throw(ArgumentError("mean and covariance must have dimension $d"))
-    res = AMISResult(Matrix{Float64}[], Vector{Float64}[], Vector{Float64}[],
-                     [Vector{Float64}(mean)], [Matrix{Float64}(covariance)])
+    res = AMISResult(
+        Matrix{Float64}[], Vector{Float64}[], Vector{Float64}[],
+        [Vector{Float64}(mean)], [Matrix{Float64}(covariance)]
+    )
     return amis(rng, target, res; kwargs...)
 end
 
-function amis(rng::AbstractRNG, target, previous::AMISResult; iterations::Integer,
-              samples::Integer, threaded::Bool = Threads.nthreads() > 1, callback = nothing)
+function amis(
+        rng::AbstractRNG, target, previous::AMISResult; iterations::Integer,
+        samples::Integer, threaded::Bool = Threads.nthreads() > 1, callback = nothing
+    )
     iterations >= 1 && samples >= 1 ||
         throw(ArgumentError("iterations and samples must be positive"))
-    res = AMISResult(copy(previous.samples), copy(previous.logdensity),
-                     copy(previous.weights), copy(previous.means), copy(previous.covariances))
+    res = AMISResult(
+        copy(previous.samples), copy(previous.logdensity),
+        copy(previous.weights), copy(previous.means), copy(previous.covariances)
+    )
     done = length(res.samples)
     # log densities of every earlier draw under every earlier proposal
     proposals = [amis_proposal(res.means[j], res.covariances[j], j) for j in 1:done]

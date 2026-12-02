@@ -17,8 +17,10 @@ LogDensityProblems.capabilities(::Type{<:ProductTarget}) = LogDensityProblems.Lo
     model = AbstractMCMC.LogDensityModel(target)
     for blocked in (false, true)
         spl = ComponentwiseGammaMH([20.0, 20.0]; blocked)
-        chain = AbstractMCMC.sample(Xoshiro(1), model, spl, 60_000; initial_params = [1.0, 5.0],
-                                    progress = false)
+        chain = AbstractMCMC.sample(
+            Xoshiro(1), model, spl, 60_000; initial_params = [1.0, 5.0],
+            progress = false
+        )
         X = reduce(hcat, (t.params for t in chain))[:, 10_001:end]
         @test mean(X[1, :]) ≈ mean(LogNormal(0.0, 0.5)) rtol = 0.05
         @test mean(X[2, :]) ≈ 8.0 rtol = 0.05
@@ -28,10 +30,14 @@ LogDensityProblems.capabilities(::Type{<:ProductTarget}) = LogDensityProblems.Lo
     end
     # determinism with a seeded RNG
     spl = ComponentwiseGammaMH([20.0, 20.0])
-    c1 = AbstractMCMC.sample(Xoshiro(7), model, spl, 50; initial_params = [1.0, 5.0],
-                             progress = false)
-    c2 = AbstractMCMC.sample(Xoshiro(7), model, spl, 50; initial_params = [1.0, 5.0],
-                             progress = false)
+    c1 = AbstractMCMC.sample(
+        Xoshiro(7), model, spl, 50; initial_params = [1.0, 5.0],
+        progress = false
+    )
+    c2 = AbstractMCMC.sample(
+        Xoshiro(7), model, spl, 50; initial_params = [1.0, 5.0],
+        progress = false
+    )
     @test [t.params for t in c1] == [t.params for t in c2]
     @test_throws ArgumentError AbstractMCMC.sample(Xoshiro(1), model, spl, 2; progress = false)
     @test_throws ArgumentError ComponentwiseGammaMH([1.0, 0.0])
@@ -41,8 +47,10 @@ LogDensityProblems.capabilities(::Type{<:ProductTarget}) = LogDensityProblems.Lo
         post = AshDiebackPosterior(AshDiebackProblem(DATA, θ), reduced_model_prior_ranges())
         spl = ComponentwiseGammaMH(post)
         @test spl.shape == fill(200.0, 5)
-        chain = AbstractMCMC.sample(Xoshiro(1), post, spl, 6; initial_params = θ[post.free],
-                                    progress = false)
+        chain = AbstractMCMC.sample(
+            Xoshiro(1), post, spl, 6; initial_params = θ[post.free],
+            progress = false
+        )
         @test length(chain) == 6
         @test chain[1].lp ≈ LogDensityProblems.logdensity(post, θ[post.free])
         # component-wise: each iteration changes at most one parameter

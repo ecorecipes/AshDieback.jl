@@ -7,8 +7,8 @@
         sol = solve(remake(prob; p))
         ll, z = peoc_loglikelihood(sol)
         @test z == zero
-        @test ll ≈ value rtol = 1e-10
-        @test loglikelihood(sol) ≈ value rtol = 1e-10
+        @test ll ≈ value rtol = 1.0e-10
+        @test loglikelihood(sol) ≈ value rtol = 1.0e-10
     end
 
     @testset "fields, including tails" begin
@@ -17,10 +17,10 @@
         @test size(sol.fungi) == (68, 67, 12)
         @test size(sol.symptoms) == (68, 67, 12)
         @test count(>(0), sol.fungi) == f["positive"]
-        @test minimum(filter(>(0), sol.fungi)) ≈ f["min_positive"] rtol = 1e-10
-        @test sum(sol.fungi) ≈ f["sum"] rtol = 1e-12
+        @test minimum(filter(>(0), sol.fungi)) ≈ f["min_positive"] rtol = 1.0e-10
+        @test sum(sol.fungi) ≈ f["sum"] rtol = 1.0e-12
         for (x, y, a, v) in f["probes"]
-            @test sol.fungi[Int(x), Int(y), Int(a)] ≈ v rtol = 1e-10
+            @test sol.fungi[Int(x), Int(y), Int(a)] ≈ v rtol = 1.0e-10
         end
     end
 
@@ -36,8 +36,10 @@
         p = remake(prob; p = θ)
         F1, F2 = initial_fungi(p)
         @test F1 ≈ θ.C_init * θ.r_symp .* DATA.psi[1] ./
-                   ifelse.(temperature_effect.(DATA.temperature[:, :, 1], θ.gamma, θ.kappa) .== 0,
-                           1.0, temperature_effect.(DATA.temperature[:, :, 1], θ.gamma, θ.kappa))
+            ifelse.(
+            temperature_effect.(DATA.temperature[:, :, 1], θ.gamma, θ.kappa) .== 0,
+            1.0, temperature_effect.(DATA.temperature[:, :, 1], θ.gamma, θ.kappa)
+        )
         @test simulated_years(p.settings) == 2007:2018
         @test survey_years(p.settings) == 2008:2019
     end
@@ -54,14 +56,17 @@
         big = AshDiebackParameters([θ[1:8]; 150.0; θ[10]])
         @test isnan(peoc_loglikelihood(solve(remake(prob; p = big)))[1])
         @test loglikelihood(remake(prob; p = big)) == -Inf
-        capped = AshDiebackProblem(DATA, big; settings = ModelSettings(;
-                                                                       cap_symptom_probability = true))
+        capped = AshDiebackProblem(
+            DATA, big; settings = ModelSettings(;
+                cap_symptom_probability = true
+            )
+        )
         @test maximum(solve(capped).symptoms) <= 1
     end
 
     @testset "soft spore cap" begin
         S = 92.0
-        ws = [0.0, 1e-120, 1.0, 50.0, 92.0, 200.0, 1e4, 1e300]
+        ws = [0.0, 1.0e-120, 1.0, 50.0, 92.0, 200.0, 1.0e4, 1.0e300]
         @test saturate.(ws, S) == min.(ws, S)
         @test saturate.(ws, S, Inf) == min.(ws, S)
         @test saturate(S, S, 1.0) ≈ S / 2
@@ -70,18 +75,18 @@
         for n in (0.5, 1.0, 4.0, 50.0)
             F = saturate.(ws, S, n)
             @test all(isfinite, F) && issorted(F) && all(F .<= min.(ws, S))
-            @test F[2] ≈ 1e-120 rtol = 1e-12   # a load far below the cap is untouched
+            @test F[2] ≈ 1.0e-120 rtol = 1.0e-12   # a load far below the cap is untouched
             @test F[end] ≈ S
         end
-        @test saturate(200.0, S, 1e6) ≈ S rtol = 1e-6
-        @test saturate(50.0, S, 1e6) ≈ 50.0 rtol = 1e-6
+        @test saturate(200.0, S, 1.0e6) ≈ S rtol = 1.0e-6
+        @test saturate(50.0, S, 1.0e6) ≈ 50.0 rtol = 1.0e-6
         @test_throws ArgumentError ModelSettings(; saturation_sharpness = 0.0)
         # Sharp enough, the soft cap gives the paper's likelihood; softer, it changes it.
         prob = AshDiebackProblem(DATA, [1000.0, 0.0, 23.26, 0.0, 18.51, 92.0, 21.50001, 1.0, 0.00855, 0.056])
-        sharp = remake(prob; settings = ModelSettings(; saturation_sharpness = 1e6))
+        sharp = remake(prob; settings = ModelSettings(; saturation_sharpness = 1.0e6))
         soft = remake(prob; settings = ModelSettings(; saturation_sharpness = 2.0))
         ll = loglikelihood(prob)
-        @test loglikelihood(sharp) ≈ ll rtol = 1e-6
+        @test loglikelihood(sharp) ≈ ll rtol = 1.0e-6
         @test abs(loglikelihood(soft) - ll) > 1
     end
 
@@ -95,7 +100,7 @@
         @test AshDieback.rachis_response(500.0, S, lin) ≈ 500.0   # a = 1: no cap at all
         @test AshDieback.rachis_response(S, S, half) ≈ S
         @test AshDieback.rachis_response(4S, S, half) ≈ 2S
-        @test AshDieback.rachis_response(1e-120, S, half) ≈ sqrt(1e-120 * S) rtol = 1e-12
+        @test AshDieback.rachis_response(1.0e-120, S, half) ≈ sqrt(1.0e-120 * S) rtol = 1.0e-12
         @test AshDieback.rachis_response(0.0, S, half) == 0.0
         @test_throws ArgumentError ModelSettings(; spore_exponent = 0.0)
         @test_throws ArgumentError ModelSettings(; spore_exponent = -1.0)
@@ -112,14 +117,20 @@
         @test maximum(free[:, :, 3]) > S
         below = hard[:, :, 3] .< S
         @test free[:, :, 3][below] == hard[:, :, 3][below]
-        @test isfinite(loglikelihood(AshDiebackProblem(DATA, [1000.0, 0.0, 23.26, 0.0, 18.51, 2.0, 21.50001, 1.0, 0.00855, 0.056];
-                                                       settings = ModelSettings(; spore_exponent = 0.5))))
+        @test isfinite(
+            loglikelihood(
+                AshDiebackProblem(
+                    DATA, [1000.0, 0.0, 23.26, 0.0, 18.51, 2.0, 21.50001, 1.0, 0.00855, 0.056];
+                    settings = ModelSettings(; spore_exponent = 0.5)
+                )
+            )
+        )
     end
 
     @testset "broken power law above the cap" begin
         S = 92.0
         resp(w, b) = AshDieback.rachis_response(w, S, ModelSettings(; cap_exponent = b))
-        ws = [0.0, 1e-120, 1.0, 50.0, 92.0, 200.0, 1e4, 1e300]
+        ws = [0.0, 1.0e-120, 1.0, 50.0, 92.0, 200.0, 1.0e4, 1.0e300]
         @test resp.(ws, 0.0) == min.(ws, S)
         for b in (0.1, 0.3, 0.5, 1.0)
             F = resp.(ws, b)
@@ -171,8 +182,8 @@
             Ce = 1 - 0.5 * clamp(DATA.temperature[i, j, t0 + l] / 21.50001, 0, 1)
             q = qt * (1 - Ce * q) + Ce * q
         end
-        @test lag0.symptoms[i, j, 3] ≈ q rtol = 1e-12
-        @test all(lag0.symptoms .<= base .+ 1e-15)
+        @test lag0.symptoms[i, j, 3] ≈ q rtol = 1.0e-12
+        @test all(lag0.symptoms .<= base .+ 1.0e-15)
         @test lag0.symptoms[i, j, 3] < base[i, j, 3]
     end
 end

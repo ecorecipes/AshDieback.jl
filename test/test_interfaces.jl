@@ -1,6 +1,6 @@
 using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction, NoIntervention,
-                            no_intervention, with_parameters, apply_action, simulate, outcome,
-                            parameter_draws, draw_weights
+    no_intervention, with_parameters, apply_action, simulate, outcome,
+    parameter_draws, draw_weights
 using LinearAlgebra: Diagonal
 using Random: Xoshiro
 
@@ -129,8 +129,10 @@ using Random: Xoshiro
 
     @testset "parameter_draws and draw_weights" begin
         target = GaussianTarget(MvNormal([1.0, 2.0], [1.0 0.0; 0.0 1.0]))
-        res = amis(Xoshiro(11), target, [0.0, 0.0], Matrix(Diagonal([4.0, 4.0]));
-                   iterations = 2, samples = 20, threaded = false)
+        res = amis(
+            Xoshiro(11), target, [0.0, 0.0], Matrix(Diagonal([4.0, 4.0]));
+            iterations = 2, samples = 20, threaded = false
+        )
         draws = parameter_draws(res)
         w = draw_weights(res)
         @test draws isa NamedTuple

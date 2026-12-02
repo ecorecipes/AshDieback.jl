@@ -7,8 +7,12 @@ using LogDensityProblems: LogDensityProblems
     @test free_parameters(post) == [:beta_0, :D, :S_sat, :C_init, :kappa]
     @test LogDensityProblems.dimension(post) == 5
     x = θ[post.free]
-    @test full_parameters(post, x) == AshDiebackParameters([1000, 0, 30, 0, 20, 90,
-                                                            21.50001, 1, 0.0085, 0.1])
+    @test full_parameters(post, x) == AshDiebackParameters(
+        [
+            1000, 0, 30, 0, 20, 90,
+            21.50001, 1, 0.0085, 0.1,
+        ]
+    )
     @test logprior(post, x) ≈ -log(800 * 200 * 500 * 200 * 10)
     @test logprior(post, [x[1:4]; -1.0]) == -Inf
     @test LogDensityProblems.logdensity(post, [x[1:4]; 11.0]) == -Inf
@@ -34,9 +38,9 @@ using LogDensityProblems: LogDensityProblems
         @test bprob.settings.cap_exponent == 0.3
         @test bprob.laplacian === prob.laplacian && bprob.binomial === prob.binomial
         fresh = AshDiebackProblem(DATA, full_parameters(post, x); settings = ModelSettings(; cap_exponent = 0.3))
-        @test loglikelihood(bpost, xb) ≈ loglikelihood(fresh) rtol = 1e-12
+        @test loglikelihood(bpost, xb) ≈ loglikelihood(fresh) rtol = 1.0e-12
         @test loglikelihood(bpost, xb) != loglikelihood(post, x)
-        @test loglikelihood(bpost, [x; 0.0]) ≈ loglikelihood(post, x) rtol = 1e-12
+        @test loglikelihood(bpost, [x; 0.0]) ≈ loglikelihood(post, x) rtol = 1.0e-12
         @test_throws ArgumentError full_parameters(bpost, x)
         @test_throws ArgumentError logprior(post, xb)
         @test_throws ArgumentError AshDiebackPosterior(prob; cap_exponent = (0.5, 0.2))

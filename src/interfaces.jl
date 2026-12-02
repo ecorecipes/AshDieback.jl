@@ -2,7 +2,7 @@
 # and GammaMHTransition chains.
 
 function _update_parameters(p::AshDiebackParameters, θ::NamedTuple)
-    base = if hasproperty(θ, :p) && θ.p isa Union{AshDiebackParameters,AbstractVector}
+    base = if hasproperty(θ, :p) && θ.p isa Union{AshDiebackParameters, AbstractVector}
         AshDiebackParameters(θ.p)
     else
         p
@@ -18,8 +18,11 @@ function _update_settings(s::ModelSettings, θ::NamedTuple)
     fnames = fieldnames(ModelSettings)
     any(k -> hasproperty(θ, k), fnames) || return base
     return ModelSettings(;
-                         (k => (hasproperty(θ, k) ? getproperty(θ, k) : getfield(base, k))
-                          for k in fnames)...)
+        (
+            k => (hasproperty(θ, k) ? getproperty(θ, k) : getfield(base, k))
+                for k in fnames
+        )...
+    )
 end
 
 function _update_host(host::HostDynamics, θ::NamedTuple)
@@ -27,22 +30,26 @@ function _update_host(host::HostDynamics, θ::NamedTuple)
     fnames = fieldnames(HostDynamics)
     any(k -> hasproperty(θ, k), fnames) || return base
     classes = hasproperty(θ, :classes) ? θ.classes : base.classes
-    return HostDynamics(classes;
-                        background_mortality=hasproperty(θ, :background_mortality) ?
-                                             θ.background_mortality :
-                                             base.background_mortality,
-                        juvenile_years=hasproperty(θ, :juvenile_years) ? θ.juvenile_years :
-                                       base.juvenile_years,
-                        juvenile_mortality_factor=hasproperty(θ,
-                                                              :juvenile_mortality_factor) ?
-                                                  θ.juvenile_mortality_factor :
-                                                  base.juvenile_mortality_factor,
-                        juvenile_inoculum=hasproperty(θ, :juvenile_inoculum) ?
-                                          θ.juvenile_inoculum : base.juvenile_inoculum,
-                        regeneration_rate=hasproperty(θ, :regeneration_rate) ?
-                                          θ.regeneration_rate : base.regeneration_rate,
-                        heritability=hasproperty(θ, :heritability) ? θ.heritability :
-                                     base.heritability)
+    return HostDynamics(
+        classes;
+        background_mortality = hasproperty(θ, :background_mortality) ?
+            θ.background_mortality :
+            base.background_mortality,
+        juvenile_years = hasproperty(θ, :juvenile_years) ? θ.juvenile_years :
+            base.juvenile_years,
+        juvenile_mortality_factor = hasproperty(
+                θ,
+                :juvenile_mortality_factor
+            ) ?
+            θ.juvenile_mortality_factor :
+            base.juvenile_mortality_factor,
+        juvenile_inoculum = hasproperty(θ, :juvenile_inoculum) ?
+            θ.juvenile_inoculum : base.juvenile_inoculum,
+        regeneration_rate = hasproperty(θ, :regeneration_rate) ?
+            θ.regeneration_rate : base.regeneration_rate,
+        heritability = hasproperty(θ, :heritability) ? θ.heritability :
+            base.heritability
+    )
 end
 
 function _coerce_interventions(x)
@@ -60,26 +67,34 @@ end
 function EcologicalInterfaces.with_parameters(prob::AshDiebackProblem, θ::NamedTuple)
     p_new = _update_parameters(prob.p, θ)
     s_new = _update_settings(prob.settings, θ)
-    return remake(prob; p=p_new, settings=s_new)
+    return remake(prob; p = p_new, settings = s_new)
 end
 
-function EcologicalInterfaces.with_parameters(prob::AshDiebackProblem,
-                                              θ::Union{AshDiebackParameters,
-                                                       AbstractVector{<:Real}})
-    return remake(prob; p=AshDiebackParameters(θ))
+function EcologicalInterfaces.with_parameters(
+        prob::AshDiebackProblem,
+        θ::Union{
+            AshDiebackParameters,
+            AbstractVector{<:Real},
+        }
+    )
+    return remake(prob; p = AshDiebackParameters(θ))
 end
 
 function EcologicalInterfaces.with_parameters(hp::HostProblem, θ::NamedTuple)
     prob_new = EcologicalInterfaces.with_parameters(hp.prob, θ)
     host_new = _update_host(hp.host, θ)
-    return HostProblem(prob_new, host_new; interventions=copy(hp.interventions))
+    return HostProblem(prob_new, host_new; interventions = copy(hp.interventions))
 end
 
-function EcologicalInterfaces.with_parameters(hp::HostProblem,
-                                              θ::Union{AshDiebackParameters,
-                                                       AbstractVector{<:Real}})
+function EcologicalInterfaces.with_parameters(
+        hp::HostProblem,
+        θ::Union{
+            AshDiebackParameters,
+            AbstractVector{<:Real},
+        }
+    )
     prob_new = EcologicalInterfaces.with_parameters(hp.prob, θ)
-    return HostProblem(prob_new, hp.host; interventions=copy(hp.interventions))
+    return HostProblem(prob_new, hp.host; interventions = copy(hp.interventions))
 end
 
 function EcologicalInterfaces.with_parameters(mp::ManagedHostProblem, θ)
@@ -92,33 +107,41 @@ end
 EcologicalInterfaces.apply_action(prob::AshDiebackProblem, ::Nothing) = prob
 EcologicalInterfaces.apply_action(prob::AshDiebackProblem, ::NoIntervention) = prob
 
-function EcologicalInterfaces.apply_action(prob::AshDiebackProblem,
-                                           action::AbstractIntervention)
-    return HostProblem(prob, constant_host(); interventions=AbstractIntervention[action])
+function EcologicalInterfaces.apply_action(
+        prob::AshDiebackProblem,
+        action::AbstractIntervention
+    )
+    return HostProblem(prob, constant_host(); interventions = AbstractIntervention[action])
 end
 
-function EcologicalInterfaces.apply_action(prob::AshDiebackProblem,
-                                           action::AshManagementAction)
-    hp = HostProblem(prob, constant_host(); interventions=copy(action.interventions))
+function EcologicalInterfaces.apply_action(
+        prob::AshDiebackProblem,
+        action::AshManagementAction
+    )
+    hp = HostProblem(prob, constant_host(); interventions = copy(action.interventions))
     return ManagedHostProblem(hp, action.unit_costs, action.fixed_cost, 0)
 end
 
-function EcologicalInterfaces.apply_action(prob::AshDiebackProblem,
-                                           actions::AbstractVector{<:AbstractIntervention})
+function EcologicalInterfaces.apply_action(
+        prob::AshDiebackProblem,
+        actions::AbstractVector{<:AbstractIntervention}
+    )
     isempty(actions) && return prob
-    return HostProblem(prob, constant_host();
-                       interventions=collect(AbstractIntervention, actions))
+    return HostProblem(
+        prob, constant_host();
+        interventions = collect(AbstractIntervention, actions)
+    )
 end
 
 function EcologicalInterfaces.apply_action(prob::AshDiebackProblem, action::NamedTuple)
     prob_new = EcologicalInterfaces.with_parameters(prob, action)
     if hasproperty(action, :host) || hasproperty(action, :interventions) ||
-       any(k -> hasproperty(action, k), fieldnames(HostDynamics))
+            any(k -> hasproperty(action, k), fieldnames(HostDynamics))
         host_new = _update_host(constant_host(), action)
         ivs = hasproperty(action, :interventions) ?
-              _coerce_interventions(action.interventions) :
-              AbstractIntervention[]
-        return HostProblem(prob_new, host_new; interventions=ivs)
+            _coerce_interventions(action.interventions) :
+            AbstractIntervention[]
+        return HostProblem(prob_new, host_new; interventions = ivs)
     end
     return prob_new
 end
@@ -136,22 +159,32 @@ EcologicalInterfaces.apply_action(hp::HostProblem, ::Nothing) = hp
 EcologicalInterfaces.apply_action(hp::HostProblem, ::NoIntervention) = hp
 
 function EcologicalInterfaces.apply_action(hp::HostProblem, action::AbstractIntervention)
-    return HostProblem(hp.prob, hp.host;
-                       interventions=vcat(hp.interventions, AbstractIntervention[action]))
+    return HostProblem(
+        hp.prob, hp.host;
+        interventions = vcat(hp.interventions, AbstractIntervention[action])
+    )
 end
 
 function EcologicalInterfaces.apply_action(hp::HostProblem, action::AshManagementAction)
     offset = length(hp.interventions)
-    hp_new = HostProblem(hp.prob, hp.host;
-                         interventions=vcat(hp.interventions, action.interventions))
+    hp_new = HostProblem(
+        hp.prob, hp.host;
+        interventions = vcat(hp.interventions, action.interventions)
+    )
     return ManagedHostProblem(hp_new, action.unit_costs, action.fixed_cost, offset)
 end
 
-function EcologicalInterfaces.apply_action(hp::HostProblem,
-                                           actions::AbstractVector{<:AbstractIntervention})
-    return HostProblem(hp.prob, hp.host;
-                       interventions=vcat(hp.interventions,
-                                          collect(AbstractIntervention, actions)))
+function EcologicalInterfaces.apply_action(
+        hp::HostProblem,
+        actions::AbstractVector{<:AbstractIntervention}
+    )
+    return HostProblem(
+        hp.prob, hp.host;
+        interventions = vcat(
+            hp.interventions,
+            collect(AbstractIntervention, actions)
+        )
+    )
 end
 
 function EcologicalInterfaces.apply_action(hp::HostProblem, action::NamedTuple)
@@ -162,7 +195,7 @@ function EcologicalInterfaces.apply_action(hp::HostProblem, action::NamedTuple)
     else
         copy(hp.interventions)
     end
-    return HostProblem(prob_new, host_new; interventions=ivs)
+    return HostProblem(prob_new, host_new; interventions = ivs)
 end
 
 function EcologicalInterfaces.apply_action(hp::HostProblem, action::Function)
@@ -177,15 +210,21 @@ end
 EcologicalInterfaces.apply_action(mp::ManagedHostProblem, ::Nothing) = mp
 EcologicalInterfaces.apply_action(mp::ManagedHostProblem, ::NoIntervention) = mp
 
-function EcologicalInterfaces.apply_action(mp::ManagedHostProblem,
-                                           action::AshManagementAction)
+function EcologicalInterfaces.apply_action(
+        mp::ManagedHostProblem,
+        action::AshManagementAction
+    )
     base_hp = mp.problem
     n_existing = length(base_hp.interventions)
     pad = zeros(Float64, max(0, n_existing - (mp.cost_offset + length(mp.unit_costs))))
-    hp_new = HostProblem(base_hp.prob, base_hp.host;
-                         interventions=vcat(base_hp.interventions, action.interventions))
-    return ManagedHostProblem(hp_new, vcat(mp.unit_costs, pad, action.unit_costs),
-                              mp.fixed_cost + action.fixed_cost, mp.cost_offset)
+    hp_new = HostProblem(
+        base_hp.prob, base_hp.host;
+        interventions = vcat(base_hp.interventions, action.interventions)
+    )
+    return ManagedHostProblem(
+        hp_new, vcat(mp.unit_costs, pad, action.unit_costs),
+        mp.fixed_cost + action.fixed_cost, mp.cost_offset
+    )
 end
 
 function EcologicalInterfaces.apply_action(mp::ManagedHostProblem, action)
@@ -196,21 +235,27 @@ end
 
 # ─── simulate ─────────────────────────────────────────────────────────────────
 
-function EcologicalInterfaces.simulate(prob::AshDiebackProblem;
-                                       rng::AbstractRNG=Random.default_rng(),
-                                       alg::AbstractDiffusionAlgorithm=SparseCrankNicolson())
+function EcologicalInterfaces.simulate(
+        prob::AshDiebackProblem;
+        rng::AbstractRNG = Random.default_rng(),
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson()
+    )
     return solve(prob, alg)
 end
 
-function EcologicalInterfaces.simulate(hp::HostProblem;
-                                       rng::AbstractRNG=Random.default_rng(),
-                                       alg::AbstractDiffusionAlgorithm=SparseCrankNicolson())
+function EcologicalInterfaces.simulate(
+        hp::HostProblem;
+        rng::AbstractRNG = Random.default_rng(),
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson()
+    )
     return solve(hp, alg)
 end
 
-function EcologicalInterfaces.simulate(mp::ManagedHostProblem;
-                                       rng::AbstractRNG=Random.default_rng(),
-                                       alg::AbstractDiffusionAlgorithm=SparseCrankNicolson())
+function EcologicalInterfaces.simulate(
+        mp::ManagedHostProblem;
+        rng::AbstractRNG = Random.default_rng(),
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson()
+    )
     return solve(mp.problem, alg)
 end
 
@@ -244,8 +289,10 @@ function EcologicalInterfaces.outcome(sol::AshDiebackSolution)
     weighted_prevalence = total_ash > 0 ? infected_host / total_ash : 0.0
     mean_fungi = n_ash > 0 ? sum_f / n_ash : 0.0
 
-    return (; mean_prevalence, weighted_prevalence, infected_host, uninfected_host,
-            mean_fungi, infected_quadrats=Float64(infected_quadrats))
+    return (;
+        mean_prevalence, weighted_prevalence, infected_host, uninfected_host,
+        mean_fungi, infected_quadrats = Float64(infected_quadrats),
+    )
 end
 
 function EcologicalInterfaces.outcome(::AshDiebackProblem, sol::AshDiebackSolution)
@@ -270,15 +317,17 @@ function EcologicalInterfaces.outcome(sol::HostSolution)
     q_final = view(symptom_share(sol), :, :, T)
     n_ash = count(>(0), ash)
     mean_prevalence = n_ash > 0 ?
-                      sum(q_final[i] for i in eachindex(ash) if ash[i] > 0) / n_ash : 0.0
+        sum(q_final[i] for i in eachindex(ash) if ash[i] > 0) / n_ash : 0.0
     adults = healthy_adults + symptomatic_adults
     weighted_prevalence = adults > 0 ? Float64(symptomatic_adults / adults) : 0.0
     initial_host = Float64(sum(ash))
     surviving_fraction = initial_host > 0 ? live / initial_host : 0.0
 
-    return (; healthy, infected, live_host=live, dead, surviving_fraction,
-            mean_prevalence=Float64(mean_prevalence), weighted_prevalence, applied_area,
-            management_cost=0.0)
+    return (;
+        healthy, infected, live_host = live, dead, surviving_fraction,
+        mean_prevalence = Float64(mean_prevalence), weighted_prevalence, applied_area,
+        management_cost = 0.0,
+    )
 end
 
 function EcologicalInterfaces.outcome(::HostProblem, sol::HostSolution)
@@ -292,7 +341,7 @@ function EcologicalInterfaces.outcome(mp::ManagedHostProblem, sol::HostSolution)
         row = mp.cost_offset + i
         var_cost += mp.unit_costs[i] * sum(view(sol.applied, row, :))
     end
-    return merge(base, (; management_cost=mp.fixed_cost + var_cost))
+    return merge(base, (; management_cost = mp.fixed_cost + var_cost))
 end
 
 # ─── parameter_draws & draw_weights ───────────────────────────────────────────
@@ -310,7 +359,7 @@ function _resolve_draw_names(d::Integer, names)
     end
 end
 
-function EcologicalInterfaces.parameter_draws(res::AMISResult; names=nothing)
+function EcologicalInterfaces.parameter_draws(res::AMISResult; names = nothing)
     isempty(res.samples) && return NamedTuple()
     X, _, _ = amis_draws(res)
     d = size(X, 1)
@@ -319,7 +368,7 @@ function EcologicalInterfaces.parameter_draws(res::AMISResult; names=nothing)
 end
 
 function EcologicalInterfaces.parameter_draws(res::AMISResult, post::AshDiebackPosterior)
-    return EcologicalInterfaces.parameter_draws(res; names=free_parameters(post))
+    return EcologicalInterfaces.parameter_draws(res; names = free_parameters(post))
 end
 
 function EcologicalInterfaces.draw_weights(res::AMISResult)
@@ -329,17 +378,21 @@ function EcologicalInterfaces.draw_weights(res::AMISResult)
     return s > 0 ? w ./ s : w
 end
 
-function EcologicalInterfaces.parameter_draws(chain::AbstractVector{GammaMHTransition};
-                                              names=nothing)
+function EcologicalInterfaces.parameter_draws(
+        chain::AbstractVector{GammaMHTransition};
+        names = nothing
+    )
     isempty(chain) && return NamedTuple()
     d = length(chain[1].params)
     syms = _resolve_draw_names(d, names)
     return NamedTuple{syms}(Tuple(Float64[t.params[i] for t in chain] for i in 1:d))
 end
 
-function EcologicalInterfaces.parameter_draws(chain::AbstractVector{GammaMHTransition},
-                                              post::AshDiebackPosterior)
-    return EcologicalInterfaces.parameter_draws(chain; names=free_parameters(post))
+function EcologicalInterfaces.parameter_draws(
+        chain::AbstractVector{GammaMHTransition},
+        post::AshDiebackPosterior
+    )
+    return EcologicalInterfaces.parameter_draws(chain; names = free_parameters(post))
 end
 
 function EcologicalInterfaces.draw_weights(chain::AbstractVector{GammaMHTransition})

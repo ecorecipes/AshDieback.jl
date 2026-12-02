@@ -18,14 +18,16 @@ Base.@kwdef struct QuadratGrid
     quadrat_length::Float64 = 16.0
     nx_mainland::Int = 62
     ny_mainland::Int = 61
-    border::NTuple{4,Int} = (3, 3, 3, 3)
+    border::NTuple{4, Int} = (3, 3, 3, 3)
     x_origin::Float64 = 55_000.0
     y_origin::Float64 = 1_708_000.0
     x_limit::Float64 = 1_047_000.0
 end
 
-Base.size(g::QuadratGrid) = (g.nx_mainland + g.border[1] + g.border[2],
-                             g.ny_mainland + g.border[3] + g.border[4])
+Base.size(g::QuadratGrid) = (
+    g.nx_mainland + g.border[1] + g.border[2],
+    g.ny_mainland + g.border[3] + g.border[4],
+)
 Base.size(g::QuadratGrid, d::Integer) = size(g)[d]
 
 """

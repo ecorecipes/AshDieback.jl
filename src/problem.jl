@@ -36,13 +36,15 @@ Base.@kwdef struct ModelSettings
     diffusion_period::Float64 = 60.0
     cap_symptom_probability::Bool = false
     saturation_sharpness::Float64 = Inf
-    spore_exponent::Union{Nothing,Float64} = nothing
+    spore_exponent::Union{Nothing, Float64} = nothing
     cap_exponent::Float64 = 0.0
     heat_recovery::Float64 = 0.0
     heat_recovery_lag::Int = 1
-    function ModelSettings(initialization_year, final_year, observed_trees, delta_t, diffusion_period,
-                           cap_symptom_probability, saturation_sharpness, spore_exponent, cap_exponent,
-                           heat_recovery, heat_recovery_lag)
+    function ModelSettings(
+            initialization_year, final_year, observed_trees, delta_t, diffusion_period,
+            cap_symptom_probability, saturation_sharpness, spore_exponent, cap_exponent,
+            heat_recovery, heat_recovery_lag
+        )
         0 <= cap_exponent <= 1 || throw(ArgumentError("cap_exponent must be in [0, 1], got $cap_exponent"))
         cap_exponent == 0 || (isinf(saturation_sharpness) && spore_exponent === nothing) ||
             throw(ArgumentError("cap_exponent replaces the cap, so it needs saturation_sharpness = Inf and spore_exponent = nothing"))
@@ -56,9 +58,11 @@ Base.@kwdef struct ModelSettings
             throw(ArgumentError("heat_recovery must be in [0, 1], got $heat_recovery"))
         heat_recovery_lag in (0, 1) ||
             throw(ArgumentError("heat_recovery_lag must be 0 or 1, got $heat_recovery_lag"))
-        return new(initialization_year, final_year, observed_trees, delta_t, diffusion_period,
-                   cap_symptom_probability, saturation_sharpness, spore_exponent, cap_exponent,
-                   heat_recovery, heat_recovery_lag)
+        return new(
+            initialization_year, final_year, observed_trees, delta_t, diffusion_period,
+            cap_symptom_probability, saturation_sharpness, spore_exponent, cap_exponent,
+            heat_recovery, heat_recovery_lag
+        )
     end
 end
 
@@ -127,8 +131,10 @@ nsteps(s::CrankNicolsonScheme) = s.nsteps
 
 function CrankNicolsonScheme(grid::QuadratGrid, s::ModelSettings)
     # int(60/0.1) in PEOC
-    return CrankNicolsonScheme(grid.quadrat_length, s.delta_t, s.diffusion_period,
-                               trunc(Int, s.diffusion_period / s.delta_t))
+    return CrankNicolsonScheme(
+        grid.quadrat_length, s.delta_t, s.diffusion_period,
+        trunc(Int, s.diffusion_period / s.delta_t)
+    )
 end
 
 """
@@ -148,8 +154,10 @@ function BinomialTerms(o::YearObservations, observed_trees::Integer)
     n = observed_trees .* Float64.(o.visits)
     k = Float64.(round.(Int, n .* o.proportion))
     nk = n .- k
-    return BinomialTerms(loggamma.(n .+ 1) .- (loggamma.(k .+ 1) .+ loggamma.(nk .+ 1)),
-                         k, nk)
+    return BinomialTerms(
+        loggamma.(n .+ 1) .- (loggamma.(k .+ 1) .+ loggamma.(nk .+ 1)),
+        k, nk
+    )
 end
 
 """
@@ -162,32 +170,44 @@ The mechanistic-statistical ash dieback model of Fritsch et al. on `data`, with 
 quadrat (an [`AshDiebackSolution`](@ref)); `loglikelihood(sol)` scores it against the
 survey. `remake(prob; p = θ)` changes the parameters and reuses everything else.
 """
-struct AshDiebackProblem{P<:AshDiebackParameters}
+struct AshDiebackProblem{P <: AshDiebackParameters}
     data::PEOCData
     p::P
     settings::ModelSettings
     scheme::CrankNicolsonScheme
-    laplacian::SparseMatrixCSC{Float64,Int}
+    laplacian::SparseMatrixCSC{Float64, Int}
     binomial::Vector{BinomialTerms}
     survey::Vector{YearObservations}
 end
 
-function AshDiebackProblem(data::PEOCData, p::AbstractVector;
-                           settings::ModelSettings = ModelSettings())
+function AshDiebackProblem(
+        data::PEOCData, p::AbstractVector;
+        settings::ModelSettings = ModelSettings()
+    )
     years = survey_years(settings)
     obs_years = [o.year for o in data.observations]
     all(in(obs_years), years) ||
-        throw(ArgumentError("the survey has years $(first(obs_years)):$(last(obs_years)); " *
-                            "the likelihood needs $years"))
+        throw(
+        ArgumentError(
+            "the survey has years $(first(obs_years)):$(last(obs_years)); " *
+                "the likelihood needs $years"
+        )
+    )
     sim = simulated_years(settings)
     (first(sim) in data.climate_years && last(sim) in data.climate_years) ||
-        throw(ArgumentError("the climate data covers $(data.climate_years); the model " *
-                            "needs $sim"))
+        throw(
+        ArgumentError(
+            "the climate data covers $(data.climate_years); the model " *
+                "needs $sim"
+        )
+    )
     survey = [data.observations[findfirst(==(a), obs_years)] for a in years]
     binomial = [BinomialTerms(o, settings.observed_trees) for o in survey]
-    return AshDiebackProblem(data, AshDiebackParameters(p), settings,
-                             CrankNicolsonScheme(data.grid, settings),
-                             neumann_laplacian(size(data.grid)...), binomial, survey)
+    return AshDiebackProblem(
+        data, AshDiebackParameters(p), settings,
+        CrankNicolsonScheme(data.grid, settings),
+        neumann_laplacian(size(data.grid)...), binomial, survey
+    )
 end
 
 """
@@ -201,16 +221,20 @@ validation on 2020–2023: `remake(prob; settings = ModelSettings(; final_year =
 """
 function SciMLBase.remake(prob::AshDiebackProblem; p = prob.p, settings = prob.settings)
     shares_precomputation(settings, prob.settings) || return AshDiebackProblem(prob.data, p; settings)
-    return AshDiebackProblem(prob.data, AshDiebackParameters(p), settings, prob.scheme,
-                             prob.laplacian, prob.binomial, prob.survey)
+    return AshDiebackProblem(
+        prob.data, AshDiebackParameters(p), settings, prob.scheme,
+        prob.laplacian, prob.binomial, prob.survey
+    )
 end
 
 # The settings that the scheme, the binomial terms and the survey are built from.
 function shares_precomputation(a::ModelSettings, b::ModelSettings)
     return a === b ||
-           (a.initialization_year == b.initialization_year && a.final_year == b.final_year &&
+        (
+        a.initialization_year == b.initialization_year && a.final_year == b.final_year &&
             a.observed_trees == b.observed_trees && a.delta_t == b.delta_t &&
-            a.diffusion_period == b.diffusion_period)
+            a.diffusion_period == b.diffusion_period
+    )
 end
 
 # `s` with a different cap exponent.
@@ -220,9 +244,11 @@ end
 
 function Base.show(io::IO, ::MIME"text/plain", prob::AshDiebackProblem)
     s = prob.settings
-    println(io, "AshDiebackProblem: survey years ", first(survey_years(s)), ":",
-            last(survey_years(s)), ", ", prob.data.temperature_index, " temperature index")
-    print(io, "  p = ", NamedTuple{parameter_names()}(Tuple(prob.p)))
+    println(
+        io, "AshDiebackProblem: survey years ", first(survey_years(s)), ":",
+        last(survey_years(s)), ", ", prob.data.temperature_index, " temperature index"
+    )
+    return print(io, "  p = ", NamedTuple{parameter_names()}(Tuple(prob.p)))
 end
 
 """
@@ -237,9 +263,9 @@ Fields:
   [`survey_years`](@ref).
 - `prob`, `alg`: the problem and the diffusion algorithm.
 """
-struct AshDiebackSolution{P<:AshDiebackProblem,A<:AbstractDiffusionAlgorithm}
-    fungi::Array{Float64,3}
-    symptoms::Array{Float64,3}
+struct AshDiebackSolution{P <: AshDiebackProblem, A <: AbstractDiffusionAlgorithm}
+    fungi::Array{Float64, 3}
+    symptoms::Array{Float64, 3}
     prob::P
     alg::A
 end
@@ -273,8 +299,10 @@ them with `alg` (an [`AbstractDiffusionAlgorithm`](@ref)) and saturate them at `
 [`saturate`](@ref), and `spore_exponent` in [`ModelSettings`](@ref) for a power law instead);
 finally compute the probability of symptoms for each survey year.
 """
-function CommonSolve.solve(prob::AshDiebackProblem,
-                           alg::AbstractDiffusionAlgorithm = SparseCrankNicolson())
+function CommonSolve.solve(
+        prob::AshDiebackProblem,
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson()
+    )
     θ, d, s = prob.p, prob.data, prob.settings
     nx, ny = size(d.grid)
     years = simulated_years(s)
@@ -306,7 +334,7 @@ per ash `fungi` of the year before: q̃_a = F_{a−1} f(T_{a−1}) / r_S of deve
 q_a = q̃_a (1 − C_pers q_{a−1}) + C_pers q_{a−1} with q = 0 before the first survey year
 (C_pers from [`persistence`](@ref) when the settings' `heat_recovery` is not 0).
 """
-function symptom_probability(prob::AshDiebackProblem, F::AbstractArray{<:Real,3})
+function symptom_probability(prob::AshDiebackProblem, F::AbstractArray{<:Real, 3})
     θ, d, s = prob.p, prob.data, prob.settings
     nx, ny = size(d.grid)
     t0 = s.initialization_year - first(d.climate_years) + 1

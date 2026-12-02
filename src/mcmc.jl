@@ -34,8 +34,10 @@ function ComponentwiseGammaMH(shape::AbstractVector{<:Real}; blocked::Bool = fal
     return ComponentwiseGammaMH(Vector{Float64}(shape), blocked)
 end
 
-function ComponentwiseGammaMH(post::AshDiebackPosterior; shape = peoc_mh_shapes(),
-                              blocked::Bool = false)
+function ComponentwiseGammaMH(
+        post::AshDiebackPosterior; shape = peoc_mh_shapes(),
+        blocked::Bool = false
+    )
     n = 10 + free_cap_exponent(post)
     length(shape) in (10, n) ||
         throw(ArgumentError("shape must have one entry per parameter ($n)"))
@@ -72,14 +74,20 @@ end
 
 AbstractMCMC.getparams(state::GammaMHState) = state.params
 
-function AbstractMCMC.step(rng::AbstractRNG, model::AbstractMCMC.LogDensityModel,
-                           spl::ComponentwiseGammaMH; initial_params = nothing, kwargs...)
+function AbstractMCMC.step(
+        rng::AbstractRNG, model::AbstractMCMC.LogDensityModel,
+        spl::ComponentwiseGammaMH; initial_params = nothing, kwargs...
+    )
     initial_params === nothing &&
         throw(ArgumentError("ComponentwiseGammaMH needs initial_params"))
     d = LogDensityProblems.dimension(model.logdensity)
     length(initial_params) == d ||
-        throw(ArgumentError("initial_params has $(length(initial_params)) entries; the " *
-                            "log density has dimension $d"))
+        throw(
+        ArgumentError(
+            "initial_params has $(length(initial_params)) entries; the " *
+                "log density has dimension $d"
+        )
+    )
     length(spl.shape) == d ||
         throw(ArgumentError("the sampler has $(length(spl.shape)) shapes for dimension $d"))
     x = Vector{Float64}(initial_params)
@@ -87,8 +95,10 @@ function AbstractMCMC.step(rng::AbstractRNG, model::AbstractMCMC.LogDensityModel
     return GammaMHTransition(x, lp, true), GammaMHState(x, lp, 1, 0, 0)
 end
 
-function AbstractMCMC.step(rng::AbstractRNG, model::AbstractMCMC.LogDensityModel,
-                           spl::ComponentwiseGammaMH, state::GammaMHState; kwargs...)
+function AbstractMCMC.step(
+        rng::AbstractRNG, model::AbstractMCMC.LogDensityModel,
+        spl::ComponentwiseGammaMH, state::GammaMHState; kwargs...
+    )
     x = state.params
     y = copy(x)
     components = spl.blocked ? eachindex(x) : (state.component:state.component)
@@ -98,7 +108,7 @@ function AbstractMCMC.step(rng::AbstractRNG, model::AbstractMCMC.LogDensityModel
         s = spl.shape[j]
         y[j] = rand(rng, Gamma(s, x[j] / s))
         logq += y[j] > 0 ?
-                logpdf(Gamma(s, y[j] / s), x[j]) - logpdf(Gamma(s, x[j] / s), y[j]) : -Inf
+            logpdf(Gamma(s, y[j] / s), x[j]) - logpdf(Gamma(s, x[j] / s), y[j]) : -Inf
     end
     lpy = isfinite(logq) ? LogDensityProblems.logdensity(model.logdensity, y) : -Inf
     # a state with zero density accepts any proposal with positive density
@@ -112,12 +122,16 @@ function AbstractMCMC.step(rng::AbstractRNG, model::AbstractMCMC.LogDensityModel
     return GammaMHTransition(new.params, new.lp, accept), new
 end
 
-function AbstractMCMC.sample(rng::AbstractRNG, post::AshDiebackPosterior,
-                             spl::ComponentwiseGammaMH, N::Integer; kwargs...)
+function AbstractMCMC.sample(
+        rng::AbstractRNG, post::AshDiebackPosterior,
+        spl::ComponentwiseGammaMH, N::Integer; kwargs...
+    )
     return AbstractMCMC.sample(rng, AbstractMCMC.LogDensityModel(post), spl, N; kwargs...)
 end
 
-function AbstractMCMC.sample(post::AshDiebackPosterior, spl::ComponentwiseGammaMH,
-                             N::Integer; kwargs...)
+function AbstractMCMC.sample(
+        post::AshDiebackPosterior, spl::ComponentwiseGammaMH,
+        N::Integer; kwargs...
+    )
     return AbstractMCMC.sample(Random.default_rng(), post, spl, N; kwargs...)
 end

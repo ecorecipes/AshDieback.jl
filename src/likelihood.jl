@@ -29,8 +29,10 @@ function peoc_loglikelihood(sol::AshDiebackSolution)
             zero = any(b.healthy[keep .& (qi .== 1)] .!= 0)
             keep .&= qi .!= 1
         end
-        ll += sum(b.log_choose[i] + b.infected[i] * nanlog(qi[i]) +
-                  b.healthy[i] * nanlog(1 - qi[i]) for i in findall(keep); init = 0.0)
+        ll += sum(
+            b.log_choose[i] + b.infected[i] * nanlog(qi[i]) +
+                b.healthy[i] * nanlog(1 - qi[i]) for i in findall(keep); init = 0.0
+        )
     end
     return ll, zero
 end
@@ -58,7 +60,7 @@ function loglikelihood(sol::AshDiebackSolution)
             (qi == 0 && k != 0) && return -Inf
             (qi == 1 && nk != 0) && return -Inf
             ll += b.log_choose[i] + (k == 0 ? 0.0 : k * log(qi)) +
-                  (nk == 0 ? 0.0 : nk * log1p(-qi))
+                (nk == 0 ? 0.0 : nk * log1p(-qi))
         end
     end
     return ll

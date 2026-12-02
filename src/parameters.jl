@@ -22,7 +22,7 @@ and `collect(θ)` gives the vector that PEOC saves.
 Scaling `(r_symp, r_allee, S_sat)` by the same factor leaves the model unchanged, so the
 paper fixes `r_symp = 1000`.
 """
-struct AshDiebackParameters{T<:Real} <: AbstractVector{T}
+struct AshDiebackParameters{T <: Real} <: AbstractVector{T}
     r_symp::T
     r_allee::T
     beta_0::T
@@ -35,10 +35,16 @@ struct AshDiebackParameters{T<:Real} <: AbstractVector{T}
     kappa::T
 end
 
-function AshDiebackParameters(; r_symp, r_allee, beta_0, beta_1, D, S_sat, gamma, C_pers,
-                              C_init, kappa)
-    return AshDiebackParameters(promote(r_symp, r_allee, beta_0, beta_1, D, S_sat, gamma,
-                                        C_pers, C_init, kappa)...)
+function AshDiebackParameters(;
+        r_symp, r_allee, beta_0, beta_1, D, S_sat, gamma, C_pers,
+        C_init, kappa
+    )
+    return AshDiebackParameters(
+        promote(
+            r_symp, r_allee, beta_0, beta_1, D, S_sat, gamma,
+            C_pers, C_init, kappa
+        )...
+    )
 end
 
 function AshDiebackParameters(v::AbstractVector{<:Real})

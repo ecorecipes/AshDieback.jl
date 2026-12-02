@@ -47,11 +47,11 @@ Fields:
 struct PEOCData
     grid::QuadratGrid
     climate_years::UnitRange{Int}
-    rainfall::Array{Float64,3}
-    temperature::Array{Float64,3}
+    rainfall::Array{Float64, 3}
+    temperature::Array{Float64, 3}
     temperature_index::Symbol
     ash_density::Matrix{Float64}
-    psi::NTuple{2,Matrix{Float64}}
+    psi::NTuple{2, Matrix{Float64}}
     observations::Vector{YearObservations}
 end
 
@@ -156,10 +156,10 @@ function read_observations(path, grid, years)
     yi = float_column(rows, path, 8) .+ grid.border[3]
     preval = float_column(rows, path, 11)
     return map(years) do a
-        keys = Tuple{Int,Int}[]
+        keys = Tuple{Int, Int}[]
         p = Float64[]
         c = Int[]
-        position = Dict{Tuple{Int,Int},Int}()
+        position = Dict{Tuple{Int, Int}, Int}()
         rows_a = findall(==(a), year)
         for r in rows_a
             key = (Int(xi[r]) + 1, Int(yi[r]) + 1)
@@ -174,8 +174,10 @@ function read_observations(path, grid, years)
                 c[k] += 1
             end
         end
-        YearObservations(a, first.(keys), last.(keys), p .* 0.01, c,
-                         Int.(xi[rows_a]) .+ 1, Int.(yi[rows_a]) .+ 1, preval[rows_a] .* 0.01)
+        YearObservations(
+            a, first.(keys), last.(keys), p .* 0.01, c,
+            Int.(xi[rows_a]) .+ 1, Int.(yi[rows_a]) .+ 1, preval[rows_a] .* 0.01
+        )
     end
 end
 
@@ -193,13 +195,19 @@ are bitwise equal to PEOC's.
 `temperature_index` chooses the climate column used for T: `:T24`, `:T26`, `:T28` (the
 paper's choice), `:T30` or `:T35`.
 """
-function load_peoc_data(dir::AbstractString = datadir(); temperature_index::Symbol = :T28,
-                        climate_years::UnitRange{Int} = 2007:2022,
-                        observation_years::UnitRange{Int} = 2008:2023,
-                        grid::QuadratGrid = QuadratGrid())
+function load_peoc_data(
+        dir::AbstractString = datadir(); temperature_index::Symbol = :T28,
+        climate_years::UnitRange{Int} = 2007:2022,
+        observation_years::UnitRange{Int} = 2008:2023,
+        grid::QuadratGrid = QuadratGrid()
+    )
     haskey(TEMPERATURE_COLUMNS, temperature_index) ||
-        throw(ArgumentError("temperature_index must be one of " *
-                            "$(keys(TEMPERATURE_COLUMNS)), not $(repr(temperature_index))"))
+        throw(
+        ArgumentError(
+            "temperature_index must be one of " *
+                "$(keys(TEMPERATURE_COLUMNS)), not $(repr(temperature_index))"
+        )
+    )
     climate = joinpath(dir, "climate_data")
     H = read_climate(climate, grid, climate_years, 6)
     T = read_climate(climate, grid, climate_years, TEMPERATURE_COLUMNS[temperature_index])
@@ -212,10 +220,14 @@ end
 function Base.show(io::IO, ::MIME"text/plain", d::PEOCData)
     nx, ny = size(d.grid)
     println(io, "PEOCData on a $nx × $ny grid of $(d.grid.quadrat_length) km quadrats")
-    println(io, "  climate years:     ", d.climate_years, " (temperature index ",
-            d.temperature_index, ")")
+    println(
+        io, "  climate years:     ", d.climate_years, " (temperature index ",
+        d.temperature_index, ")"
+    )
     println(io, "  ash density > 0:   ", count(>(0), d.ash_density), " quadrats")
     n = sum(length, d.observations)
-    print(io, "  survey:            ", first(d.observations).year, ":",
-          last(d.observations).year, ", ", n, " quadrat-years")
+    return print(
+        io, "  survey:            ", first(d.observations).year, ":",
+        last(d.observations).year, ", ", n, " quadrat-years"
+    )
 end

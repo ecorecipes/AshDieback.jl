@@ -38,22 +38,28 @@ mkpath(folder)
 checkpoint = joinpath(folder, "checkpoint.jls")
 logfile = joinpath(folder, "log.csv")
 
-θ0 = AshDiebackParameters(; r_symp = 1000.0, r_allee = 0.0, beta_0 = start[1], beta_1 = 0.0,
-                          D = start[2], S_sat = start[3], gamma = 21.50001, C_pers = 1.0,
-                          C_init = start[4], kappa = start[5])
-post = AshDiebackPosterior(AshDiebackProblem(load_peoc_data(), θ0;
-                                             settings = ModelSettings(; delta_t, cap_exponent)),
-                           reduced_model_prior_ranges(); cap_exponent = free_b ? (0.0, 1.0) : nothing)
+θ0 = AshDiebackParameters(;
+    r_symp = 1000.0, r_allee = 0.0, beta_0 = start[1], beta_1 = 0.0,
+    D = start[2], S_sat = start[3], gamma = 21.50001, C_pers = 1.0,
+    C_init = start[4], kappa = start[5]
+)
+post = AshDiebackPosterior(
+    AshDiebackProblem(
+        load_peoc_data(), θ0;
+        settings = ModelSettings(; delta_t, cap_exponent)
+    ),
+    reduced_model_prior_ranges(); cap_exponent = free_b ? (0.0, 1.0) : nothing
+)
 names = free_parameters(post)
 @assert names == [:beta_0, :D, :S_sat, :C_init, :kappa, (free_b ? (:cap_exponent,) : ())...]
 m1 = [collect(θ0)[post.free]; (free_b ? [0.3] : Float64[])]
-Σ1 = [3.0, 0.4, 1.0, 1e-8, 1.5e-5, (free_b ? [0.01] : Float64[])...]  # Table 2, as variances
+Σ1 = [3.0, 0.4, 1.0, 1.0e-8, 1.5e-5, (free_b ? [0.01] : Float64[])...]  # Table 2, as variances
 widths = sqrt.(Σ1) ./ 5
 
 function marginals(res)
     X, _, w = amis_draws(res)
     return map(axes(X, 1)) do j
-        cells = Dict{Int,Float64}()
+        cells = Dict{Int, Float64}()
         for i in axes(X, 2)
             w[i] > 0 || continue
             c = floor(Int, X[j, i] / widths[j])
@@ -69,13 +75,17 @@ if isfile(checkpoint)
     res, rng = deserialize(checkpoint)
     println("resuming after iteration ", length(res.samples))
 else
-    res = AMISResult(Matrix{Float64}[], Vector{Float64}[], Vector{Float64}[], [m1],
-                     [Matrix{Float64}(Diagonal(Σ1))])
+    res = AMISResult(
+        Matrix{Float64}[], Vector{Float64}[], Vector{Float64}[], [m1],
+        [Matrix{Float64}(Diagonal(Σ1))]
+    )
     rng = Xoshiro(seed)
     open(logfile, "w") do io
-        println(io, "iteration,finished,seconds,zero_density,ess,best_logdensity,",
-                join(("mean_$n" for n in names), ","), ",",
-                join(("deviation_$n" for n in names), ","))
+        println(
+            io, "iteration,finished,seconds,zero_density,ess,best_logdensity,",
+            join(("mean_$n" for n in names), ","), ",",
+            join(("deviation_$n" for n in names), ",")
+        )
     end
 end
 remaining = iterations - length(res.samples)
@@ -92,18 +102,28 @@ function record(r, k)
     devs = previous === nothing ? fill(NaN, length(names)) : deviation.(previous, current)
     previous = current
     open(logfile, "a") do io
-        println(io, join((k, now(), round(time() - started[]; digits = 1),
-                          count(!isfinite, r.logdensity[end]),
-                          round(effective_sample_size(r); digits = 1), best_sample(r)[2],
-                          r.means[end]..., devs...), ","))
+        println(
+            io, join(
+                (
+                    k, now(), round(time() - started[]; digits = 1),
+                    count(!isfinite, r.logdensity[end]),
+                    round(effective_sample_size(r); digits = 1), best_sample(r)[2],
+                    r.means[end]..., devs...,
+                ), ","
+            )
+        )
     end
-    println(now(), " iteration ", k, ": ESS ", round(effective_sample_size(r); digits = 1),
-            ", best ", best_sample(r)[2], ", ", round(time() - started[]; digits = 1), " s")
+    println(
+        now(), " iteration ", k, ": ESS ", round(effective_sample_size(r); digits = 1),
+        ", best ", best_sample(r)[2], ", ", round(time() - started[]; digits = 1), " s"
+    )
     flush(stdout)
-    started[] = time()
+    return started[] = time()
 end
 
-println(now(), " ", Threads.nthreads(), " threads; ", remaining, " iterations of ", samples,
-        "; cap_exponent ", free_b ? "free" : cap_exponent)
+println(
+    now(), " ", Threads.nthreads(), " threads; ", remaining, " iterations of ", samples,
+    "; cap_exponent ", free_b ? "free" : cap_exponent
+)
 flush(stdout)
 amis(rng, post, res; iterations = remaining, samples, threaded = true, callback = record)

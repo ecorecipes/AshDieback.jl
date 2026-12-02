@@ -19,7 +19,7 @@ using AshDieback, Test
     B = 25.0
     prob, cell = gb_problem(inputs; B, final_year = 2026)
     @test size(prob.data.ash_density) == size(prob.data.grid)
-    @test isapprox(sum(prob.data.ash_density), sum(inputs.ash_ha) / 100 / 100 * B; rtol = 1e-12)
+    @test isapprox(sum(prob.data.ash_density), sum(inputs.ash_ha) / 100 / 100 * B; rtol = 1.0e-12)
     k = findfirst(>(0), inputs.ash_ha)
     @test prob.data.ash_density[cell(inputs.squares[k]...)...] ≈ inputs.ash_ha[k] / 100 / 100 * B
     @test prob.data.temperature[cell(inputs.squares[k]...)..., 1] == inputs.t28[k, 1]
@@ -34,12 +34,14 @@ using AshDieback, Test
     # The share symptomatic in 2026 under the central host, from the sweeps' own code.
     sus = HostClass(:susceptible; share = 0.95, mortality = 0.04)
     tol = HostClass(:tolerant; share = 0.05, susceptibility = 0.2, mortality = 0.004)
-    host = HostDynamics([sus, tol]; background_mortality = 0.005, juvenile_years = 15.0,
-                        juvenile_mortality_factor = 2.5, juvenile_inoculum = 0.1,
-                        regeneration_rate = 0.03, heritability = 0.5)
+    host = HostDynamics(
+        [sus, tol]; background_mortality = 0.005, juvenile_years = 15.0,
+        juvenile_mortality_factor = 2.5, juvenile_inoculum = 0.1,
+        regeneration_rate = 0.03, heritability = 0.5
+    )
     sol = solve(HostProblem(prob, host))
     K = prob.data.ash_density
     use = K .> 0
     q = view(symptom_share(sol), :, :, 2026 - first(host_years(sol)) + 1)
-    @test sum(K[use] .* q[use]) / sum(K[use]) ≈ 0.5331147047996979 atol = 1e-9
+    @test sum(K[use] .* q[use]) / sum(K[use]) ≈ 0.5331147047996979 atol = 1.0e-9
 end

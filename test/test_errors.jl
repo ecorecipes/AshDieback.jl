@@ -23,6 +23,8 @@
     prob = AshDiebackProblem(DATA, ones(10))
     @test_throws ArgumentError AshDiebackPosterior(prob, ones(9, 2))
     @test_throws ArgumentError AshDiebackPosterior(prob, [ones(10) zeros(10)])
-    @test_throws ArgumentError AshDiebackProblem(DATA, ones(10);
-                                                 settings = ModelSettings(; final_year = 2030))
+    @test_throws ArgumentError AshDiebackProblem(
+        DATA, ones(10);
+        settings = ModelSettings(; final_year = 2030)
+    )
 end

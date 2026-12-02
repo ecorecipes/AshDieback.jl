@@ -18,8 +18,10 @@ struct HostClass
     mortality::Float64
     inoculum::Float64
     offspring::Symbol
-    function HostClass(name::Symbol; share::Real = 1.0, susceptibility::Real = 1.0,
-                       mortality::Real = 0.0, inoculum::Real = 1.0, offspring::Symbol = name)
+    function HostClass(
+            name::Symbol; share::Real = 1.0, susceptibility::Real = 1.0,
+            mortality::Real = 0.0, inoculum::Real = 1.0, offspring::Symbol = name
+        )
         0 <= share <= 1 || throw(ArgumentError("class $name: share $share is outside [0, 1]"))
         susceptibility >= 0 ||
             throw(ArgumentError("class $name: susceptibility $susceptibility is negative"))
@@ -38,11 +40,15 @@ The class that [`Vaccinate`](@ref) moves trees of `from` into. A generic vaccine
 assumed: `efficacy` is ε, so the susceptibility is (1 − ε) s. It starts empty, and its recruits
 belong to `from`.
 """
-function vaccinated_class(from::HostClass; efficacy::Real, mortality::Real = from.mortality,
-                          inoculum::Real = from.inoculum, name::Symbol = Symbol(:vaccinated_, from.name))
+function vaccinated_class(
+        from::HostClass; efficacy::Real, mortality::Real = from.mortality,
+        inoculum::Real = from.inoculum, name::Symbol = Symbol(:vaccinated_, from.name)
+    )
     0 <= efficacy <= 1 || throw(ArgumentError("efficacy $efficacy is outside [0, 1]"))
-    return HostClass(name; share = 0.0, susceptibility = (1 - efficacy) * from.susceptibility,
-                     mortality, inoculum, offspring = from.name)
+    return HostClass(
+        name; share = 0.0, susceptibility = (1 - efficacy) * from.susceptibility,
+        mortality, inoculum, offspring = from.name
+    )
 end
 
 """
@@ -82,13 +88,15 @@ struct HostDynamics
     juvenile_inoculum::Float64
     regeneration_rate::Float64
     heritability::Float64
-    function HostDynamics(classes::AbstractVector{HostClass}; background_mortality::Real = 0.0,
-                          juvenile_years::Real = 1.0, juvenile_mortality_factor::Real = 1.0,
-                          juvenile_inoculum::Real = 0.0, regeneration_rate::Real = 0.0,
-                          heritability::Real = 0.0)
+    function HostDynamics(
+            classes::AbstractVector{HostClass}; background_mortality::Real = 0.0,
+            juvenile_years::Real = 1.0, juvenile_mortality_factor::Real = 1.0,
+            juvenile_inoculum::Real = 0.0, regeneration_rate::Real = 0.0,
+            heritability::Real = 0.0
+        )
         isempty(classes) && throw(ArgumentError("a host needs at least one class"))
         total = sum(c.share for c in classes)
-        isapprox(total, 1; atol = 1e-12) ||
+        isapprox(total, 1; atol = 1.0e-12) ||
             throw(ArgumentError("the classes' shares sum to $total, not 1"))
         names = [c.name for c in classes]
         allunique(names) || throw(ArgumentError("class names repeat: $names"))
@@ -108,8 +116,10 @@ struct HostDynamics
             throw(ArgumentError("regeneration_rate $regeneration_rate is negative"))
         0 <= heritability <= 1 ||
             throw(ArgumentError("heritability $heritability is outside [0, 1]"))
-        return new(collect(classes), background_mortality, juvenile_years,
-                   juvenile_mortality_factor, juvenile_inoculum, regeneration_rate, heritability)
+        return new(
+            collect(classes), background_mortality, juvenile_years,
+            juvenile_mortality_factor, juvenile_inoculum, regeneration_rate, heritability
+        )
     end
 end
 
@@ -133,7 +143,7 @@ is in `HostSolution.applied`.
 """
 abstract type AbstractIntervention <: AbstractEcologicalAction end
 
-const CellMask = Union{Nothing,BitMatrix}
+const CellMask = Union{Nothing, BitMatrix}
 to_mask(cells::Nothing) = nothing
 to_mask(cells::AbstractMatrix{Bool}) = BitMatrix(cells)
 in_cells(cells::Nothing, i, j) = true
@@ -168,12 +178,16 @@ struct Vaccinate <: AbstractIntervention
     symptomatic::Bool
     cells::CellMask
 end
-function Vaccinate(; from::Symbol, to::Symbol, years::AbstractUnitRange{<:Integer}, rate::Real,
-                   max_coverage::Real = 1.0, waning::Real = 0.0, juveniles::Bool = true,
-                   symptomatic::Bool = false, cells = nothing)
+function Vaccinate(;
+        from::Symbol, to::Symbol, years::AbstractUnitRange{<:Integer}, rate::Real,
+        max_coverage::Real = 1.0, waning::Real = 0.0, juveniles::Bool = true,
+        symptomatic::Bool = false, cells = nothing
+    )
     from == to && throw(ArgumentError("Vaccinate: from and to are both $from"))
-    return Vaccinate(from, to, years, check_rate("rate", rate), check_rate("max_coverage", max_coverage),
-                     check_rate("waning", waning), juveniles, symptomatic, to_mask(cells))
+    return Vaccinate(
+        from, to, years, check_rate("rate", rate), check_rate("max_coverage", max_coverage),
+        check_rate("waning", waning), juveniles, symptomatic, to_mask(cells)
+    )
 end
 
 """
@@ -237,12 +251,14 @@ data of `prob` supply the starting host (`ash_density`), the climate and the imp
 years, so a future climate is given by building `prob` with a longer climate array and a later
 `final_year`.
 """
-struct HostProblem{P<:AshDiebackProblem}
+struct HostProblem{P <: AshDiebackProblem}
     prob::P
     host::HostDynamics
     interventions::Vector{AbstractIntervention}
-    function HostProblem(prob::P, host::HostDynamics;
-                         interventions::AbstractVector = AbstractIntervention[]) where {P<:AshDiebackProblem}
+    function HostProblem(
+            prob::P, host::HostDynamics;
+            interventions::AbstractVector = AbstractIntervention[]
+        ) where {P <: AshDiebackProblem}
         names = [c.name for c in host.classes]
         for iv in interventions
             for c in referenced_classes(iv)
@@ -250,8 +266,12 @@ struct HostProblem{P<:AshDiebackProblem}
             end
             cells = iv.cells
             (cells === nothing || size(cells) == size(prob.data.ash_density)) ||
-                throw(ArgumentError("$(typeof(iv)): cells have size $(size(cells)), the grid " *
-                                    "$(size(prob.data.ash_density))"))
+                throw(
+                ArgumentError(
+                    "$(typeof(iv)): cells have size $(size(cells)), the grid " *
+                        "$(size(prob.data.ash_density))"
+                )
+            )
         end
         return new{P}(prob, host, collect(AbstractIntervention, interventions))
     end
@@ -274,14 +294,14 @@ Fields, with the host in the units of `ash_density` and years given by [`host_ye
   planted or felled, or adults in quadrats whose litter was treated.
 - `prob`, `alg`: the [`HostProblem`](@ref) and the diffusion algorithm.
 """
-struct HostSolution{P<:HostProblem,A<:AbstractDiffusionAlgorithm}
-    fungi::Array{Float64,3}
-    spore_load::Array{Float64,3}
-    healthy::Array{Float64,4}
-    symptomatic::Array{Float64,4}
-    juvenile_healthy::Array{Float64,4}
-    juvenile_symptomatic::Array{Float64,4}
-    disease_deaths::Array{Float64,3}
+struct HostSolution{P <: HostProblem, A <: AbstractDiffusionAlgorithm}
+    fungi::Array{Float64, 3}
+    spore_load::Array{Float64, 3}
+    healthy::Array{Float64, 4}
+    symptomatic::Array{Float64, 4}
+    juvenile_healthy::Array{Float64, 4}
+    juvenile_symptomatic::Array{Float64, 4}
+    disease_deaths::Array{Float64, 3}
     applied::Matrix{Float64}
     prob::P
     alg::A
@@ -340,7 +360,7 @@ function apply_intervention!(v::Vaccinate, st, litter, classes, K, l, year)
         end
         (active && in_cells(v.cells, i, j)) || continue
         eligible = H[i, j, a, l] + (v.juveniles ? JH[i, j, a, l] : 0.0) +
-                   (v.symptomatic ? Y[i, j, a, l] + (v.juveniles ? JY[i, j, a, l] : 0.0) : 0.0)
+            (v.symptomatic ? Y[i, j, a, l] + (v.juveniles ? JY[i, j, a, l] : 0.0) : 0.0)
         eligible > 0 || continue
         treated = H[i, j, b, l] + Y[i, j, b, l] + JH[i, j, b, l] + JY[i, j, b, l]
         untreated = H[i, j, a, l] + Y[i, j, a, l] + JH[i, j, a, l] + JY[i, j, a, l]
@@ -462,11 +482,13 @@ function CommonSolve.solve(hp::HostProblem, alg::AbstractDiffusionAlgorithm = Sp
             applied[q, l] = apply_intervention!(iv, state, litter, classes, K, l, first(sim) + l - 1)
         end
         for k in 1:nk, j in 1:ny, i in 1:nx
-            D[i, j, l] += classes[k].inoculum * (H[i, j, k, l] + Y[i, j, k, l] +
-                                                 host.juvenile_inoculum *
-                                                 (JH[i, j, k, l] + JY[i, j, k, l]))
+            D[i, j, l] += classes[k].inoculum * (
+                H[i, j, k, l] + Y[i, j, k, l] +
+                    host.juvenile_inoculum *
+                    (JH[i, j, k, l] + JY[i, j, k, l])
+            )
         end
-        view(D, :, :, l) .*= litter
+        return view(D, :, :, l) .*= litter
     end
     close_year!(1)
 
@@ -476,7 +498,7 @@ function CommonSolve.solve(hp::HostProblem, alg::AbstractDiffusionAlgorithm = Sp
     for l in 1:n
         if l >= 3
             spores = view(F, :, :, l - 2) .* view(D, :, :, l - 2) .+
-                     view(F, :, :, l - 1) .* view(D, :, :, l - 1)
+                view(F, :, :, l - 1) .* view(D, :, :, l - 1)
             if θ.r_allee != 0
                 @. spores = ifelse(spores < θ.r_allee, spores * (spores / θ.r_allee), spores)
             end
@@ -493,7 +515,7 @@ function CommonSolve.solve(hp::HostProblem, alg::AbstractDiffusionAlgorithm = Sp
         for j in 1:ny, i in 1:nx
             K[i, j] > 0 || continue
             qt = F[i, j, l] * temperature_effect(d.temperature[i, j, t0 + l - 1], θ.gamma, θ.kappa) /
-                 θ.r_symp
+                θ.r_symp
             Ce = persistence(C, d.temperature[i, j, t0 + l - s.heat_recovery_lag], θ.gamma, s.heat_recovery)
             A = N = 0.0
             for k in 1:nk

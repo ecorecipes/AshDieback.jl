@@ -31,10 +31,12 @@ struct AshManagementAction <: AbstractEcologicalAction
     interventions::Vector{AbstractIntervention}
     unit_costs::Vector{Float64}
     fixed_cost::Float64
-    function AshManagementAction(name::Symbol,
-                                 interventions::AbstractVector{<:AbstractIntervention},
-                                 unit_costs::AbstractVector{<:Real},
-                                 fixed_cost::Real)
+    function AshManagementAction(
+            name::Symbol,
+            interventions::AbstractVector{<:AbstractIntervention},
+            unit_costs::AbstractVector{<:Real},
+            fixed_cost::Real
+        )
         ivs = collect(AbstractIntervention, interventions)
         uc = collect(Float64, unit_costs)
         length(uc) == length(ivs) ||
@@ -48,28 +50,40 @@ struct AshManagementAction <: AbstractEcologicalAction
     end
 end
 
-function AshManagementAction(name::Symbol,
-                             interventions::AbstractVector{<:AbstractIntervention};
-                             unit_costs::AbstractVector{<:Real}=zeros(Float64,
-                                                                      length(interventions)),
-                             fixed_cost::Real=0.0)
+function AshManagementAction(
+        name::Symbol,
+        interventions::AbstractVector{<:AbstractIntervention};
+        unit_costs::AbstractVector{<:Real} = zeros(
+            Float64,
+            length(interventions)
+        ),
+        fixed_cost::Real = 0.0
+    )
     return AshManagementAction(name, interventions, unit_costs, fixed_cost)
 end
 
-function AshManagementAction(interventions::AbstractVector{<:AbstractIntervention};
-                             name::Symbol=:managed,
-                             unit_costs::AbstractVector{<:Real}=zeros(Float64,
-                                                                      length(interventions)),
-                             fixed_cost::Real=0.0)
+function AshManagementAction(
+        interventions::AbstractVector{<:AbstractIntervention};
+        name::Symbol = :managed,
+        unit_costs::AbstractVector{<:Real} = zeros(
+            Float64,
+            length(interventions)
+        ),
+        fixed_cost::Real = 0.0
+    )
     return AshManagementAction(name, interventions, unit_costs, fixed_cost)
 end
 
-function AshManagementAction(iv::AbstractIntervention;
-                             name::Symbol=Symbol(nameof(typeof(iv))),
-                             unit_cost::Real=0.0,
-                             fixed_cost::Real=0.0)
-    return AshManagementAction(name, AbstractIntervention[iv], Float64[Float64(unit_cost)],
-                               fixed_cost)
+function AshManagementAction(
+        iv::AbstractIntervention;
+        name::Symbol = Symbol(nameof(typeof(iv))),
+        unit_cost::Real = 0.0,
+        fixed_cost::Real = 0.0
+    )
+    return AshManagementAction(
+        name, AbstractIntervention[iv], Float64[Float64(unit_cost)],
+        fixed_cost
+    )
 end
 
 """
@@ -81,21 +95,27 @@ Returned by `EcologicalInterfaces.apply_action(hp, action::AshManagementAction)`
 `EcologicalInterfaces.outcome` on its solution evaluates `management_cost` from `sol.applied`
 in addition to every standard [`HostSolution`](@ref) outcome field.
 """
-struct ManagedHostProblem{P<:HostProblem}
+struct ManagedHostProblem{P <: HostProblem}
     problem::P
     unit_costs::Vector{Float64}
     fixed_cost::Float64
     cost_offset::Int
-    function ManagedHostProblem(problem::P,
-                                unit_costs::AbstractVector{<:Real},
-                                fixed_cost::Real,
-                                cost_offset::Integer) where {P<:HostProblem}
+    function ManagedHostProblem(
+            problem::P,
+            unit_costs::AbstractVector{<:Real},
+            fixed_cost::Real,
+            cost_offset::Integer
+        ) where {P <: HostProblem}
         uc = collect(Float64, unit_costs)
         off = Int(cost_offset)
         off >= 0 || throw(ArgumentError("cost_offset must be nonnegative, got $off"))
         off + length(uc) <= length(problem.interventions) ||
-            throw(ArgumentError("cost_offset ($off) + length(unit_costs) ($(length(uc))) " *
-                                "exceeds number of interventions ($(length(problem.interventions)))"))
+            throw(
+            ArgumentError(
+                "cost_offset ($off) + length(unit_costs) ($(length(uc))) " *
+                    "exceeds number of interventions ($(length(problem.interventions)))"
+            )
+        )
         all(c -> isfinite(c) && c >= 0.0, uc) ||
             throw(ArgumentError("unit_costs must be finite and nonnegative, got $uc"))
         fc = Float64(fixed_cost)
@@ -105,11 +125,15 @@ struct ManagedHostProblem{P<:HostProblem}
     end
 end
 
-function ManagedHostProblem(problem::HostProblem;
-                            unit_costs::AbstractVector{<:Real}=zeros(Float64,
-                                                                     length(problem.interventions)),
-                            fixed_cost::Real=0.0,
-                            cost_offset::Integer=0)
+function ManagedHostProblem(
+        problem::HostProblem;
+        unit_costs::AbstractVector{<:Real} = zeros(
+            Float64,
+            length(problem.interventions)
+        ),
+        fixed_cost::Real = 0.0,
+        cost_offset::Integer = 0
+    )
     return ManagedHostProblem(problem, unit_costs, fixed_cost, cost_offset)
 end
 
@@ -123,10 +147,12 @@ Build a spatial targeting mask for [`Vaccinate`](@ref), [`PlantStock`](@ref), [`
 Selects quadrats `(i, j)` where `ash_density[i, j] > min_density` and, when supplied,
 `i in x_range` and `j in y_range`.
 """
-function target_cells(data::PEOCData;
-                      min_density::Real=0.0,
-                      x_range::Union{Nothing,AbstractUnitRange{<:Integer}}=nothing,
-                      y_range::Union{Nothing,AbstractUnitRange{<:Integer}}=nothing)
+function target_cells(
+        data::PEOCData;
+        min_density::Real = 0.0,
+        x_range::Union{Nothing, AbstractUnitRange{<:Integer}} = nothing,
+        y_range::Union{Nothing, AbstractUnitRange{<:Integer}} = nothing
+    )
     (isfinite(min_density) && min_density >= 0.0) ||
         throw(ArgumentError("min_density must be finite and nonnegative, got $min_density"))
     ash = data.ash_density
@@ -166,7 +192,7 @@ table of parameter draws into a `DecisionAnalysis.SampleBelief`. Importance weig
 ([`AshDiebackPosterior`](@ref)) is supplied, free parameter names are attached via
 [`free_parameters`](@ref). Requires `using DecisionAnalysis`.
 """
-function ash_sample_belief(source, post=nothing; names=nothing, labels=nothing)
+function ash_sample_belief(source, post = nothing; names = nothing, labels = nothing)
     ext = _require_da_ext(:ash_sample_belief)
     return ext._ash_sample_belief(source, post; names, labels)
 end
@@ -181,8 +207,10 @@ By default, evaluates `benefit_weight * o[metric] - cost_weight * o.management_c
 `0.0` for `management_cost` when absent). Pass `fn = o -> ...` for a custom scalar objective.
 Requires `using DecisionAnalysis`.
 """
-function ash_utility(; metric::Symbol=:live_host, benefit_weight::Real=1.0,
-                     cost_weight::Real=1.0, fn=nothing)
+function ash_utility(;
+        metric::Symbol = :live_host, benefit_weight::Real = 1.0,
+        cost_weight::Real = 1.0, fn = nothing
+    )
     ext = _require_da_ext(:ash_utility)
     return ext._ash_utility(; metric, benefit_weight, cost_weight, fn)
 end
@@ -204,16 +232,20 @@ across `actions` and parameter `draws` with seeded common random numbers (CRN).
 baseline and intervention runs share an identical outcome schema. Requires
 `using DecisionAnalysis`.
 """
-function ash_decision_problem(prob, actions, draws;
-                              utility=nothing, metric::Symbol=:live_host,
-                              benefit_weight::Real=1.0, cost_weight::Real=1.0,
-                              replicates::Integer=1, seed::Integer=1,
-                              baseline=nothing, feasible=nothing,
-                              belief=nothing, post=nothing)
+function ash_decision_problem(
+        prob, actions, draws;
+        utility = nothing, metric::Symbol = :live_host,
+        benefit_weight::Real = 1.0, cost_weight::Real = 1.0,
+        replicates::Integer = 1, seed::Integer = 1,
+        baseline = nothing, feasible = nothing,
+        belief = nothing, post = nothing
+    )
     ext = _require_da_ext(:ash_decision_problem)
-    return ext._ash_decision_problem(prob, actions, draws; utility, metric, benefit_weight,
-                                     cost_weight, replicates, seed, baseline, feasible,
-                                     belief, post)
+    return ext._ash_decision_problem(
+        prob, actions, draws; utility, metric, benefit_weight,
+        cost_weight, replicates, seed, baseline, feasible,
+        belief, post
+    )
 end
 
 """
@@ -229,9 +261,11 @@ Supports `DecisionAnalysis.simulate_study`, exact binomial
 `DecisionAnalysis.SummaryStatistics` (for regression-based EVSI). Requires
 `using DecisionAnalysis`.
 """
-function ash_survey_study(prob; quadrats=nothing, cells=nothing, years=nothing,
-                          trees_per_quadrat::Integer=30,
-                          alg::AbstractDiffusionAlgorithm=SparseCrankNicolson())
+function ash_survey_study(
+        prob; quadrats = nothing, cells = nothing, years = nothing,
+        trees_per_quadrat::Integer = 30,
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson()
+    )
     ext = _require_da_ext(:ash_survey_study)
     return ext._ash_survey_study(prob; quadrats, cells, years, trees_per_quadrat, alg)
 end

@@ -101,7 +101,7 @@ run depends on its checkpoint: it is a `Serialization` file.
 
 ## Style
 
-JuliaFormatter `yas`; docstrings on every exported name, which `test/test_docstrings.jl`
+Formatted with [Runic.jl](https://github.com/fredrikekre/Runic.jl); docstrings on every exported name, which `test/test_docstrings.jl`
 enforces; typed exceptions under `AshDiebackError` with the offending names in the message;
 invalid arguments raise `ArgumentError`; seeded RNGs only in tests; every optimised code
 path is tested against a slower reference; no emojis in code or docs.

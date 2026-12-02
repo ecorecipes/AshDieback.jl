@@ -30,8 +30,10 @@ function rmse(sol::AshDiebackSolution)
     total, count = 0.0, 0
     for (l, o) in enumerate(survey)
         q = view(sol.symptoms, :, :, l)
-        s = sum(abs2(o.visit_proportion[i] - q[o.visit_x[i], o.visit_y[i]])
-                for i in eachindex(o.visit_x); init = 0.0)
+        s = sum(
+            abs2(o.visit_proportion[i] - q[o.visit_x[i], o.visit_y[i]])
+                for i in eachindex(o.visit_x); init = 0.0
+        )
         m = length(o.visit_x)
         total += s
         count += m
@@ -45,10 +47,13 @@ end
 function Base.show(io::IO, ::MIME"text/plain", t::RMSETable)
     println(io, "RMSETable: year, observations, RMSE of the year, RMSE from ", first(t.years))
     for i in eachindex(t.years)
-        println(io, "  ", t.years[i], "  ", lpad(t.observations[i], 4), "  ",
-                rpad(round(t.annual[i]; digits = 4), 6, "0"), "  ",
-                rpad(round(t.cumulative[i]; digits = 4), 6, "0"))
+        println(
+            io, "  ", t.years[i], "  ", lpad(t.observations[i], 4), "  ",
+            rpad(round(t.annual[i]; digits = 4), 6, "0"), "  ",
+            rpad(round(t.cumulative[i]; digits = 4), 6, "0")
+        )
     end
+    return
 end
 
 """
@@ -58,10 +63,10 @@ Output of [`likelihood_grid`](@ref). Fields: `names` (the varied parameters), `a
 values), `loglikelihood` (an array with one dimension per varied parameter, `-Inf` where the
 likelihood is zero) and `prob` (the problem, which gives the parameters held fixed).
 """
-struct LikelihoodGrid{N,P<:AshDiebackProblem}
-    names::NTuple{N,Symbol}
-    axes::NTuple{N,Vector{Float64}}
-    loglikelihood::Array{Float64,N}
+struct LikelihoodGrid{N, P <: AshDiebackProblem}
+    names::NTuple{N, Symbol}
+    axes::NTuple{N, Vector{Float64}}
+    loglikelihood::Array{Float64, N}
     prob::P
 end
 
@@ -75,9 +80,11 @@ values (PEOC's action 8). The other parameters keep their values in `prob`. For 
 for PEOC's default grid, and [`profile_likelihood`](@ref) and [`best_parameters`](@ref) for
 reading the result.
 """
-function likelihood_grid(prob::AshDiebackProblem, axes::NamedTuple;
-                         alg::AbstractDiffusionAlgorithm = SparseCrankNicolson(),
-                         threaded::Bool = Threads.nthreads() > 1)
+function likelihood_grid(
+        prob::AshDiebackProblem, axes::NamedTuple;
+        alg::AbstractDiffusionAlgorithm = SparseCrankNicolson(),
+        threaded::Bool = Threads.nthreads() > 1
+    )
     names = keys(axes)
     all(in(parameter_names()), names) ||
         throw(ArgumentError("axes must be parameters in $(parameter_names()), not $names"))
@@ -112,9 +119,11 @@ The regular grid shipped with PEOC 1.0 (`8_parameters_for_computation_on_regular
 β₀, D, S, C_init, γ and κ, 630 000 points, for use with [`likelihood_grid`](@ref).
 """
 function peoc_grid_axes()
-    return (; beta_0 = range(2, 100; length = 50), D = range(8.0, 35.0; length = 28),
-            S_sat = range(80.0, 100.0; length = 3), gamma = range(21.001, 23.001; length = 5),
-            C_init = range(0.008, 0.009; length = 3), kappa = range(0.025, 0.25; length = 10))
+    return (;
+        beta_0 = range(2, 100; length = 50), D = range(8.0, 35.0; length = 28),
+        S_sat = range(80.0, 100.0; length = 3), gamma = range(21.001, 23.001; length = 5),
+        C_init = range(0.008, 0.009; length = 3), kappa = range(0.025, 0.25; length = 10),
+    )
 end
 
 """
