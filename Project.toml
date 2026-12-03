@@ -1,6 +1,6 @@
 name = "AshDieback"
 uuid = "ecc83ff5-b643-490c-9834-2f677e513bf1"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]
