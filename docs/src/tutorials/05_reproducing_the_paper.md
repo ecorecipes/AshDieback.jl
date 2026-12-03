@@ -141,8 +141,7 @@ visits = [(y, paper_table4.observations[i], t.observations[i])
 
 Of the 32 RMSE entries, 2 differ from the paper, by at most 0.0001. The
 printed θmax is rounded, so differences of that size are to be expected.
-The released data have one visit fewer than the paper in 2020 and in
-2021.
+The released data have one visit fewer than the paper in 2020 and in 2021.
 
 ``` julia
 plot(t.years, [t.annual t.cumulative]; label = ["year" "cumulative from 2008"], marker = :circle,
